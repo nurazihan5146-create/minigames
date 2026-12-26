@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Grow Your Harumanis</title>
+<meta name="claude:search" content="A nursery quiz game with a leaderboard. Players answer questions to grow a mango tree from seed to harvest, and the fastest time wins.">
+<style>
+:root{--bg:#f2f8fd;--card:#fff;--ink:#14231a;--g:#255126;--on:#fff;--leaf:#b2c070;--mango:#f5a623;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1c13;--card:#1a2c1e;--ink:#eef5e8;--g:#8fca7f;--on:#0f1c13;--leaf:#46592a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1c13;--card:#1a2c1e;--ink:#eef5e8;--g:#8fca7f;--on:#0f1c13;--leaf:#46592a;color-scheme:dark}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Georgia,serif}
+main{max-width:30rem;margin:auto;padding:1rem}h1{color:var(--g);font-size:2rem;line-height:1.15}
+.card{background:var(--card);border:3px solid var(--g);border-radius:18px;padding:1rem;margin:.8rem 0}
+button{font:inherit;width:100%;padding:.8rem;margin-top:.6rem;border:0;border-radius:99px;background:var(--g);color:var(--on);cursor:pointer}
+button.alt{background:var(--leaf);color:var(--ink)}button:focus-visible{outline:4px solid var(--mango)}
+.order{font-size:1.4rem;border-left:8px solid var(--mango);padding-left:.8rem}
+table{width:100%;border-collapse:collapse}td,th{padding:.3rem;text-align:left;border-bottom:1px solid var(--leaf)}
+.bar{height:12px;background:var(--leaf);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--mango)}
+input{font:inherit;width:100%;padding:.7rem;border-radius:12px;border:2px solid var(--g);background:var(--card);color:var(--ink)}.tree{font-size:5rem;text-align:center}</style></head><body><main id="app"></main><script>
+const app=document.getElementById('app');function el(tag,text,cls,p=app){const e=document.createElement(tag);e.textContent=text;e.className=cls||'';p.append(e);return e}
+const btn=(t,f,c)=>{el('button',t,c).onclick=f};
+async function board(){const box=el('div','Loading leaderboard…','card');
+try{const r=await fetch('/api/scores');if(!r.ok)throw 0;const rows=await r.json();box.textContent='';el('b','🏆 Top 10','',box);const t=el('table','','',box);
+rows.forEach((x,i)=>{const tr=el('tr','','',t);el('td',i+1,'',tr);el('td',x.name,'',tr);el('td',x.score+'s','',tr)});if(!rows.length)el('p','No scores yet. Be the first!','',box)}
+catch(e){box.textContent='Leaderboard could not load.'}}
+const Q=[["What do plants need to make their own food?","Sunlight","Moonlight","Loud music"],
+["Which part of a plant takes in water from the soil?","Roots","Flowers","Fruit"],
+["Which gas do plants take in from the air to make food?","Carbon dioxide","Helium","Hydrogen"],
+["What colour is a healthy leaf, usually?","Green","Grey","Black"],
+["Harumanis is a type of which fruit?","Mango","Banana","Guava"],
+["Which state is famous for Harumanis?","Perlis","Melaka","Sabah"],
+["Which fruit is known as the king of fruits in Malaysia?","Durian","Papaya","Watermelon"],
+["Which fruit has a red, hairy skin?","Rambutan","Jackfruit","Starfruit"],
+["Which fruit is known as nangka?","Jackfruit","Pineapple","Longan"],
+["Which fruit is shaped like a star when sliced?","Starfruit","Mangosteen","Coconut"],
+["When is a good time to water plants in hot weather?","Early morning","Hot midday","Never"],
+["What can dry leaves be turned into?","Compost","Glass","Plastic"],
+["Which creature helps flowers to pollinate?","Bee","Snail","Frog"],
+["What grows first when a seed sprouts?","A root","A fruit","A flower"],
+["What is put in soil to give plants more nutrients?","Fertilizer","Paint","Cement"],
+["Which of these is a common plant pest?","Aphid","Goldfish","Gecko"],
+["What can happen if a pot has no drainage holes?","Roots may rot","Leaves turn blue","Fruit grows overnight"],
+["Which of these grows on a palm tree?","Coconut","Strawberry","Carrot"]];
+const TREE=["🌰","🌰","🌱","🌱","🪴","🪴","🌳","🌳","🌸","🌸","🥭"];let stage,start,deck,msg;
+function home(){app.innerHTML='';el('h1','Grow Your Harumanis');el('div','Answer correctly to grow your tree. A wrong answer brings pests and drops it back one stage. Fastest harvest wins.','card');btn('Plant my seed',()=>{stage=0;deck=[];msg='';start=Date.now();ask()});board()}
+const mix=a=>[...a].sort(()=>Math.random()-.5);
+function ask(){if(stage==10)return finish();if(!deck.length)deck=mix(Q);const [q,right,...wrong]=deck.pop();app.innerHTML='';
+el('div',TREE[stage],'tree');el('p','Growth '+stage+' of 10. '+msg);el('div',q,'card order');
+mix([right,...wrong]).forEach(a=>btn(a,()=>{if(a===right){stage++;msg='Your tree grew!'}else{stage=Math.max(0,stage-1);msg='🐛 Pests! It was: '+right}ask()}))}
+function finish(){const score=Math.round((Date.now()-start)/100)/10;app.innerHTML='';el('div','🥭🥭🥭','tree');el('h1','Harvested in '+score+' seconds!');const inp=el('input','');inp.placeholder='Your nickname';inp.maxLength=12;
+btn('Save my time',async e=>{e.target.disabled=true;
+try{const r=await fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:inp.value.trim()||'Player',score})});if(!r.ok)throw 0;home()}
+catch(x){e.target.disabled=false;e.target.textContent='Not saved. Try again'}});
+btn('Skip',home,'alt')}
+home();
+</script></body></html>
