@@ -1,5 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Grow Your Harumanis</title>
-<meta name="claude:search" content="A nursery quiz game with a leaderboard. Players answer questions to grow a mango tree from seed to harvest, and the fastest time wins.">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Harumanis Pest Attack</title>
+<meta name="claude:search" content="A nursery game. Answer a question, then tap falling pests to score.">
 <style>
 :root{--bg:#f2f8fd;--card:#fff;--ink:#14231a;--g:#255126;--on:#fff;--leaf:#b2c070;--mango:#f5a623;color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1c13;--card:#1a2c1e;--ink:#eef5e8;--g:#8fca7f;--on:#0f1c13;--leaf:#46592a;color-scheme:dark}}
@@ -13,12 +13,12 @@ button.alt{background:var(--leaf);color:var(--ink)}button:focus-visible{outline:
 .order{font-size:1.4rem;border-left:8px solid var(--mango);padding-left:.8rem}
 table{width:100%;border-collapse:collapse}td,th{padding:.3rem;text-align:left;border-bottom:1px solid var(--leaf)}
 .bar{height:12px;background:var(--leaf);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--mango)}
-input{font:inherit;width:100%;padding:.7rem;border-radius:12px;border:2px solid var(--g);background:var(--card);color:var(--ink)}.tree{font-size:5rem;text-align:center}</style></head><body><main id="app"></main><script>
+input{font:inherit;width:100%;padding:.7rem;border-radius:12px;border:2px solid var(--g);background:var(--card);color:var(--ink)}.tree{font-size:5rem;text-align:center}#f{position:relative;height:60vh;overflow:hidden;touch-action:manipulation}#f button{position:absolute;width:64px;height:64px;margin:0;padding:0;background:none;font-size:44px}</style></head><body><main id="app"></main><script>
 const app=document.getElementById('app');function el(tag,text,cls,p=app){const e=document.createElement(tag);e.textContent=text;e.className=cls||'';p.append(e);return e}
 const btn=(t,f,c)=>{el('button',t,c).onclick=f};
 async function board(){const box=el('div','Loading leaderboard…','card');
 try{const r=await fetch('/api/scores');if(!r.ok)throw 0;const rows=await r.json();box.textContent='';el('b','🏆 Top 10','',box);const t=el('table','','',box);
-rows.forEach((x,i)=>{const tr=el('tr','','',t);el('td',i+1,'',tr);el('td',x.name,'',tr);el('td',x.score+'s','',tr)});if(!rows.length)el('p','No scores yet. Be the first!','',box)}
+rows.forEach((x,i)=>{const tr=el('tr','','',t);el('td',i+1,'',tr);el('td',x.name,'',tr);el('td',x.score+' pts','',tr)});if(!rows.length)el('p','No scores yet. Be the first!','',box)}
 catch(e){box.textContent='Leaderboard could not load.'}}
 const Q=[["What fruit is Harumanis?","Mango","Banana","Guava"],
 ["What is the name of the nursery in our project?","Bakri Nursery","Bakar Nursery","Bukit Nursery"],
@@ -35,14 +35,22 @@ const Q=[["What fruit is Harumanis?","Mango","Banana","Guava"],
 ["What is the capital cost of our preferred choice?","RM0","RM1,500","RM10,000"],
 ["Which season should the system be ready for?","Harumanis season","Snow season","Football season"],
 ["The title says: Growing Beyond…","Paper","Plastic","Pots"]];
-const TREE=["🌰","🌰","🌱","🌱","🪴","🪴","🌳","🌳","🌸","🌸","🥭"];let stage,start,deck,msg;
-function home(){app.innerHTML='';el('h1','Grow Your Harumanis');el('div','Answer correctly to grow your tree. A wrong answer brings pests and drops it back one stage. Fastest harvest wins. Hint: check our poster!','card');btn('Plant my seed',()=>{stage=0;deck=[];msg='';start=Date.now();ask()});board()}
+
+let deck,n,score,timer;
 const mix=a=>[...a].sort(()=>Math.random()-.5);
-function ask(){if(stage==10)return finish();if(!deck.length)deck=mix(Q);const [q,right,...wrong]=deck.pop();app.innerHTML='';
-el('div',TREE[stage],'tree');el('p','Growth '+stage+' of 10. '+msg);el('div',q,'card order');
-mix([right,...wrong]).forEach(a=>btn(a,()=>{if(a===right){stage++;msg='Your tree grew!'}else{stage=Math.max(0,stage-1);msg='🐛 Pests! It was: '+right}ask()}))}
-function finish(){const score=Math.round((Date.now()-start)/100)/10;app.innerHTML='';el('div','🥭🥭🥭','tree');el('h1','Harvested in '+score+' seconds!');const inp=el('input','');inp.placeholder='Your nickname';inp.maxLength=12;
-btn('Save my time',async e=>{e.target.disabled=true;
+function home(){clearInterval(timer);app.innerHTML='';el('h1','Harumanis Pest Attack');el('div','Answer correctly to unlock 8 seconds of pest squashing. Tap 🐛🐌🦗 to score. Don’t hit the 🐝, it helps your flowers (−3). 8 questions. Hint: check our poster!','card');btn('Start',()=>{deck=mix(Q);n=0;score=0;ask()});board()}
+function ask(){if(n==8)return finish();n++;const [q,right,...wrong]=deck.pop();app.innerHTML='';el('p','Question '+n+' of 8 · Score '+score);el('div',q,'card order');
+mix([right,...wrong]).forEach(a=>btn(a,()=>a===right?attack():missed(right)))}
+function missed(right){app.innerHTML='';el('div','Not quite. It was: '+right,'card order');btn('Next question',ask)}
+function attack(){app.innerHTML='';const top=el('p','');const f=el('div','','card');f.id='f';let t=0,live=[];
+timer=setInterval(()=>{t++;
+if(t%9==1){const p=el('button',Math.random()<.2?'🐝':['🐛','🐌','🦗'][Math.random()*3|0],'',f);p.y=0;p.style.left=Math.random()*80+'%';p.style.top='0px';
+p.onpointerdown=()=>{if(p.gone)return;p.gone=true;score=Math.max(0,score+(p.textContent=='🐝'?-3:1));p.remove()};live.push(p)}
+live=live.filter(p=>!p.gone);live.forEach(p=>{p.y+=7;p.style.top=p.y+'px';if(p.y>f.clientHeight){p.gone=true;p.remove()}});
+top.textContent=Math.ceil((160-t)/20)+'s · Score '+score;
+if(t>=160){clearInterval(timer);ask()}},50)}
+function finish(){app.innerHTML='';el('h1','You scored '+score+' points!');const inp=el('input','');inp.placeholder='Your nickname';inp.maxLength=12;
+btn('Save my score',async e=>{e.target.disabled=true;
 try{const r=await fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:inp.value.trim()||'Player',score})});if(!r.ok)throw 0;home()}
 catch(x){e.target.disabled=false;e.target.textContent='Not saved. Try again'}});
 btn('Skip',home,'alt')}
