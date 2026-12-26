@@ -20,26 +20,23 @@ async function board(){const box=el('div','Loading leaderboard…','card');
 try{const r=await fetch('/api/scores');if(!r.ok)throw 0;const rows=await r.json();box.textContent='';el('b','🏆 Top 10','',box);const t=el('table','','',box);
 rows.forEach((x,i)=>{const tr=el('tr','','',t);el('td',i+1,'',tr);el('td',x.name,'',tr);el('td',x.score+'s','',tr)});if(!rows.length)el('p','No scores yet. Be the first!','',box)}
 catch(e){box.textContent='Leaderboard could not load.'}}
-const Q=[["What do plants need to make their own food?","Sunlight","Moonlight","Loud music"],
-["Which part of a plant takes in water from the soil?","Roots","Flowers","Fruit"],
-["Which gas do plants take in from the air to make food?","Carbon dioxide","Helium","Hydrogen"],
-["What colour is a healthy leaf, usually?","Green","Grey","Black"],
-["Harumanis is a type of which fruit?","Mango","Banana","Guava"],
-["Which state is famous for Harumanis?","Perlis","Melaka","Sabah"],
-["Which fruit is known as the king of fruits in Malaysia?","Durian","Papaya","Watermelon"],
-["Which fruit has a red, hairy skin?","Rambutan","Jackfruit","Starfruit"],
-["Which fruit is known as nangka?","Jackfruit","Pineapple","Longan"],
-["Which fruit is shaped like a star when sliced?","Starfruit","Mangosteen","Coconut"],
-["When is a good time to water plants in hot weather?","Early morning","Hot midday","Never"],
-["What can dry leaves be turned into?","Compost","Glass","Plastic"],
-["Which creature helps flowers to pollinate?","Bee","Snail","Frog"],
-["What grows first when a seed sprouts?","A root","A fruit","A flower"],
-["What is put in soil to give plants more nutrients?","Fertilizer","Paint","Cement"],
-["Which of these is a common plant pest?","Aphid","Goldfish","Gecko"],
-["What can happen if a pot has no drainage holes?","Roots may rot","Leaves turn blue","Fruit grows overnight"],
-["Which of these grows on a palm tree?","Coconut","Strawberry","Carrot"]];
+const Q=[["What fruit is Harumanis?","Mango","Banana","Guava"],
+["What is the name of the nursery in our project?","Bakri Nursery","Bakar Nursery","Bukit Nursery"],
+["What does Bakri Nursery mainly sell?","Fruit saplings","Furniture","Cars"],
+["Which of these fruit saplings does the nursery sell?","Durian","Apple","Grape"],
+["Who runs Bakri Nursery?","A family","A bank","A school"],
+["How are records kept before using our system?","Handwritten book","Robot","Television"],
+["What is our project about?","Going digital","Building a house","Selling phones"],
+["What is hard to track with a paper book?","Sales and stock","The weather","The time"],
+["What can our system do with totals?","Calculate them automatically","Hide them","Delete them daily"],
+["What can our system help manage?","Stock","Traffic","Homework"],
+["Which of these is in the Bakri Nursery system?","Point of sale (POS)","Movie streaming","Food delivery"],
+["Which device can be used for quick access to the system?","Smartphone","Radio","Calculator"],
+["What is the capital cost of our preferred choice?","RM0","RM1,500","RM10,000"],
+["Which season should the system be ready for?","Harumanis season","Snow season","Football season"],
+["The title says: Growing Beyond…","Paper","Plastic","Pots"]];
 const TREE=["🌰","🌰","🌱","🌱","🪴","🪴","🌳","🌳","🌸","🌸","🥭"];let stage,start,deck,msg;
-function home(){app.innerHTML='';el('h1','Grow Your Harumanis');el('div','Answer correctly to grow your tree. A wrong answer brings pests and drops it back one stage. Fastest harvest wins.','card');btn('Plant my seed',()=>{stage=0;deck=[];msg='';start=Date.now();ask()});board()}
+function home(){app.innerHTML='';el('h1','Grow Your Harumanis');el('div','Answer correctly to grow your tree. A wrong answer brings pests and drops it back one stage. Fastest harvest wins. Hint: check our poster!','card');btn('Plant my seed',()=>{stage=0;deck=[];msg='';start=Date.now();ask()});board()}
 const mix=a=>[...a].sort(()=>Math.random()-.5);
 function ask(){if(stage==10)return finish();if(!deck.length)deck=mix(Q);const [q,right,...wrong]=deck.pop();app.innerHTML='';
 el('div',TREE[stage],'tree');el('p','Growth '+stage+' of 10. '+msg);el('div',q,'card order');
