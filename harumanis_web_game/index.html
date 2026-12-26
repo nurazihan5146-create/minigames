@@ -20,6 +20,17 @@ async function board(){const box=el('div','Loading leaderboard…','card');
 try{const r=await fetch('/api/scores');if(!r.ok)throw 0;const rows=await r.json();box.textContent='';el('b','🏆 Top 10','',box);const t=el('table','','',box);
 rows.forEach((x,i)=>{const tr=el('tr','','',t);el('td',i+1,'',tr);el('td',x.name,'',tr);el('td',x.score+'s','',tr)});if(!rows.length)el('p','No scores yet. Be the first!','',box)}
 catch(e){box.textContent='Leaderboard could not load.'}}
+const Q=[["Which sapling is Bakri Nursery’s best seller?","Harumanis mango","Durian","Rambutan"],
+["Which month is especially busy for Harumanis saplings?","May","January","September"],
+["How are daily transactions recorded now?","Manual record book","Mobile app","Excel"],
+["What can a digital system do that a record book can’t?","Add up totals automatically","Water the plants","Grow fruit faster"],
+["Where is Bakri Nursery?","Arau, Perlis","Jitra, Kedah","Kangar, Johor"],
+["Which tree did the owner say is difficult to maintain?","Durian","Harumanis","Rambutan"],
+["Which fertilizer does the nursery give priority to?","Organic","Chemical","None"],
+["Where does the nursery’s fertilizer come from?","Thailand","Japan","Australia"],
+["Which programme brings its sales to schools and mosques?","Agro Madani","PTPTN","MySejahtera"],
+["How often is pest control carried out?","Once a week","Once a year","Every hour"]];
+const TREE=["🌰","🌱","🪴","🌸","🥭"];let stage,start,deck,msg;
 function home(){app.innerHTML='';el('h1','Grow Your Harumanis');el('div','Answer correctly to grow your tree. A wrong answer brings pests and drops it back one stage. Fastest harvest wins.','card');btn('Plant my seed',()=>{stage=0;deck=[];msg='';start=Date.now();ask()});board()}
 const mix=a=>[...a].sort(()=>Math.random()-.5);
 function ask(){if(stage==4)return finish();if(!deck.length)deck=mix(Q);const [q,right,...wrong]=deck.pop();app.innerHTML='';
