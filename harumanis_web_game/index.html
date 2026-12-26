@@ -1,25 +1,759 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Harumanis Pest Attack</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Harumanis Pest Attack</title>
+<link rel="icon" href="data:,">
 <meta name="claude:search" content="A nursery game. Answer a question, then tap falling pests to score.">
 <style>
-:root{--bg:#f2f8fd;--card:#fff;--ink:#14231a;--g:#255126;--on:#fff;--leaf:#b2c070;--mango:#f5a623;color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1c13;--card:#1a2c1e;--ink:#eef5e8;--g:#8fca7f;--on:#0f1c13;--leaf:#46592a;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#0f1c13;--card:#1a2c1e;--ink:#eef5e8;--g:#8fca7f;--on:#0f1c13;--leaf:#46592a;color-scheme:dark}
-:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}*{box-sizing:inherit}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Georgia,serif}
-main{max-width:30rem;margin:auto;padding:1rem}h1{color:var(--g);font-size:2rem;line-height:1.15}
-.card{background:var(--card);border:3px solid var(--g);border-radius:18px;padding:1rem;margin:.8rem 0}
-button{font:inherit;width:100%;padding:.8rem;margin-top:.6rem;border:0;border-radius:99px;background:var(--g);color:var(--on);cursor:pointer}
-button.alt{background:var(--leaf);color:var(--ink)}button:focus-visible{outline:4px solid var(--mango)}
-.order{font-size:1.4rem;border-left:8px solid var(--mango);padding-left:.8rem}
-table{width:100%;border-collapse:collapse}td,th{padding:.3rem;text-align:left;border-bottom:1px solid var(--leaf)}
-.bar{height:12px;background:var(--leaf);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--mango)}
-input{font:inherit;width:100%;padding:.7rem;border-radius:12px;border:2px solid var(--g);background:var(--card);color:var(--ink)}.tree{font-size:5rem;text-align:center}#f{position:relative;height:60vh;overflow:hidden;touch-action:manipulation}#f button{position:absolute;width:64px;height:64px;margin:0;padding:0;background:none;font-size:44px}#g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#g button{margin:0;height:80px;font-size:36px;border-radius:14px;background:var(--leaf)}</style></head><body><main id="app"></main><script>
-const app=document.getElementById('app');function el(tag,text,cls,p=app){const e=document.createElement(tag);e.textContent=text;e.className=cls||'';p.append(e);return e}
-const btn=(t,f,c)=>{el('button',t,c).onclick=f};
-async function board(){const box=el('div','Loading leaderboard…','card');
-try{const r=await fetch('/api/scores');if(!r.ok)throw 0;const rows=await r.json();box.textContent='';el('b','🏆 Top 10','',box);const t=el('table','','',box);
-rows.forEach((x,i)=>{const tr=el('tr','','',t);el('td',i+1,'',tr);el('td',x.name,'',tr);el('td',x.score+' pts','',tr)});if(!rows.length)el('p','No scores yet. Be the first!','',box)}
-catch(e){box.textContent='Leaderboard could not load.'}}
+:root{
+  --bg:#f2f8fd;
+  --card:#ffffff;
+  --ink:#14231a;
+  --muted:#3b5241;
+  --g:#255126;
+  --g-hover:#1c3f1d;
+  --on:#ffffff;
+  --leaf:#b2c070;
+  --leaf-hover:#9fb05b;
+  --mango:#f5a623;
+  --mango-ink:#9a5200;
+  --scrim:rgba(255,255,255,.88);
+  --danger:#c62828;
+  --danger-on:#ffffff;
+  --danger-bg:#fdeaea;
+  --ok:#1b5e20;
+  --ok-bg:#e8f5e9;
+  color-scheme:light;
+  box-sizing:border-box;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme=light]){
+    --bg:#0f1c13;
+    --card:#1a2c1e;
+    --ink:#eef5e8;
+    --muted:#b8ccb9;
+    --g:#8fca7f;
+    --g-hover:#a3d695;
+    --on:#0f1c13;
+    --leaf:#46592a;
+    --leaf-hover:#546b33;
+    --mango:#f5a623;
+    --mango-ink:#f5a623;
+    --scrim:rgba(26,44,30,.9);
+    --danger:#ff8a80;
+    --danger-on:#0f1c13;
+    --danger-bg:#3b1719;
+    --ok:#8fca7f;
+    --ok-bg:#17331d;
+    color-scheme:dark;
+  }
+}
+:root[data-theme=dark]{
+  --bg:#0f1c13;
+  --card:#1a2c1e;
+  --ink:#eef5e8;
+  --muted:#b8ccb9;
+  --g:#8fca7f;
+  --g-hover:#a3d695;
+  --on:#0f1c13;
+  --leaf:#46592a;
+  --leaf-hover:#546b33;
+  --mango:#f5a623;
+  --mango-ink:#f5a623;
+  --scrim:rgba(26,44,30,.9);
+  --danger:#ff8a80;
+  --danger-on:#0f1c13;
+  --danger-bg:#3b1719;
+  --ok:#8fca7f;
+  --ok-bg:#17331d;
+  color-scheme:dark;
+}
+*{box-sizing:inherit}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:18px/1.45 Georgia,serif;-webkit-tap-highlight-color:transparent}
+body{
+  min-height:100dvh;
+  padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);
+  display:flex;
+  flex-direction:column;
+}
+body.in-game{
+  height:100dvh;
+  max-height:100dvh;
+  overflow:hidden;
+}
+
+.topbar{
+  width:100%;
+  max-width:30rem;
+  margin:0 auto;
+  padding:.55rem 1rem .25rem;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.5rem;
+  flex-shrink:0;
+}
+.brand-tag{
+  font-size:.9rem;
+  font-weight:700;
+  color:var(--g);
+  letter-spacing:.01em;
+}
+.mute-btn{
+  width:auto;
+  min-height:44px;
+  min-width:44px;
+  margin:0;
+  padding:.35rem .75rem;
+  border-radius:999px;
+  border:2px solid var(--g);
+  background:var(--card);
+  color:var(--ink);
+  font:700 .88rem/1 system-ui,-apple-system,sans-serif;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.38rem;
+  cursor:pointer;
+  transition:background-color .15s ease,transform .1s ease;
+}
+.mute-btn:hover{background:var(--leaf)}
+.mute-btn:active{transform:scale(.96)}
+.mute-btn svg{width:18px;height:18px;flex-shrink:0}
+
+main{
+  width:100%;
+  max-width:30rem;
+  margin:0 auto;
+  padding:.4rem 1rem 1.2rem;
+  flex:1 1 auto;
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+}
+body.in-game main{
+  padding:.25rem .85rem .75rem;
+  overflow:hidden;
+}
+
+.screen{
+  display:flex;
+  flex-direction:column;
+  animation:screenIn .24s cubic-bezier(.22,1,.36,1) both;
+}
+.screen.game-screen{
+  flex:1 1 auto;
+  min-height:0;
+  overflow:hidden;
+}
+@keyframes screenIn{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+h1{
+  color:var(--g);
+  font-size:clamp(1.6rem,6vw,2rem);
+  line-height:1.15;
+  margin:.25rem 0 .6rem;
+}
+p{margin:.35rem 0}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+h1.meta{
+  font:700 .95rem/1.3 system-ui,-apple-system,sans-serif;
+  color:var(--muted);
+  margin:.15rem 0 .4rem;
+}
+.meta{
+  font:700 .95rem/1.3 system-ui,-apple-system,sans-serif;
+  color:var(--muted);
+  margin:.15rem 0 .4rem;
+}
+
+.card{
+  background:var(--card);
+  border:3px solid var(--g);
+  border-radius:16px;
+  padding:.95rem 1rem;
+  margin:.65rem 0;
+}
+.order{
+  font-size:clamp(1.18rem,4.5vw,1.38rem);
+  border-left:8px solid var(--mango);
+  padding-left:.85rem;
+}
+.result-ok{
+  border-color:var(--ok);
+  border-left:8px solid var(--ok);
+  background:var(--ok-bg);
+}
+.result-bad{
+  border-color:var(--danger);
+  border-left:8px solid var(--danger);
+  background:var(--danger-bg);
+}
+.fact-card{
+  margin-top:.55rem;
+  font-size:.98rem;
+}
+
+button{
+  font:inherit;
+  width:100%;
+  min-height:48px;
+  padding:.75rem 1rem;
+  margin-top:.55rem;
+  border:0;
+  border-radius:12px;
+  background:var(--g);
+  color:var(--on);
+  cursor:pointer;
+  transition:background-color .14s ease,transform .1s ease,opacity .14s ease;
+}
+button:hover:not(:disabled){background:var(--g-hover)}
+button:active:not(:disabled){transform:scale(.98)}
+button:disabled{opacity:.6;cursor:not-allowed}
+button.alt{background:var(--leaf);color:var(--ink)}
+button.alt:hover:not(:disabled){background:var(--leaf-hover)}
+button:focus-visible,input:focus-visible{
+  outline:4px solid var(--mango);
+  outline-offset:2px;
+}
+
+table{width:100%;border-collapse:collapse;margin-top:.4rem}
+td,th{padding:.35rem .3rem;text-align:left;border-bottom:1px solid var(--leaf)}
+td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.board-title{display:block;font-size:1.05rem;color:var(--g);margin-bottom:.25rem}
+
+.field-label{
+  display:block;
+  font:700 .95rem/1.3 system-ui,-apple-system,sans-serif;
+  margin:.5rem 0 .3rem;
+}
+input{
+  font:inherit;
+  width:100%;
+  min-height:48px;
+  padding:.7rem .85rem;
+  border-radius:12px;
+  border:2px solid var(--g);
+  background:var(--card);
+  color:var(--ink);
+}
+.finish-wrap{padding-bottom:1.5rem}
+
+/* Mini-game HUD */
+.hud{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.6rem;
+  margin-bottom:.45rem;
+  flex-shrink:0;
+}
+.hud-pill{
+  font:700 1rem/1 system-ui,-apple-system,sans-serif;
+  font-variant-numeric:tabular-nums;
+  padding:.42rem .75rem;
+  border-radius:999px;
+  background:var(--card);
+  border:2px solid var(--g);
+  color:var(--ink);
+  transition:background-color .15s ease,color .15s ease,border-color .15s ease;
+}
+.hud-timer.danger{
+  background:var(--danger);
+  border-color:var(--danger);
+  color:var(--danger-on);
+  animation:timerPulse .55s ease-in-out infinite alternate;
+}
+@keyframes timerPulse{
+  from{transform:scale(1)}
+  to{transform:scale(1.1)}
+}
+.hud-score.bump{animation:scoreBump .22s ease}
+@keyframes scoreBump{
+  0%{transform:scale(1)}
+  50%{transform:scale(1.14)}
+  100%{transform:scale(1)}
+}
+.bar{
+  flex:1 1 auto;
+  height:10px;
+  background:var(--leaf);
+  border-radius:999px;
+  overflow:hidden;
+}
+.bar i{
+  display:block;
+  height:100%;
+  width:100%;
+  background:var(--mango);
+  transform-origin:left center;
+  transition:transform .12s linear,background-color .2s ease;
+}
+.bar.danger i{background:var(--danger)}
+
+/* Pest Squash playfield */
+#f{
+  position:relative;
+  flex:1 1 auto;
+  min-height:0;
+  margin:0;
+  padding:0;
+  overflow:hidden;
+  touch-action:manipulation;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.pest{
+  position:absolute;
+  top:0;
+  left:0;
+  width:64px;
+  height:64px;
+  min-height:64px;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  color:inherit;
+  font-size:44px;
+  line-height:64px;
+  text-align:center;
+  will-change:transform;
+  touch-action:manipulation;
+}
+.pest:hover:not(:disabled){background:transparent}
+.pest:active:not(:disabled){transform:none}
+
+/* Floating score popups & splat */
+.pop{
+  position:absolute;
+  pointer-events:none;
+  z-index:8;
+  font:800 1.45rem/1 system-ui,-apple-system,sans-serif;
+  text-shadow:0 0 6px var(--card),0 0 2px var(--card);
+  animation:floatPop .62s cubic-bezier(.16,1,.3,1) forwards;
+}
+.pop-plus{color:var(--g)}
+.pop-match{color:var(--g);font-size:1.6rem}
+.pop-minus{color:var(--danger);font-size:1.65rem}
+@keyframes floatPop{
+  0%{opacity:0;transform:translate(-50%,-10%) scale(.7)}
+  20%{opacity:1;transform:translate(-50%,-35%) scale(1.12)}
+  100%{opacity:0;transform:translate(-50%,-145%) scale(1)}
+}
+.splat{
+  position:absolute;
+  width:52px;
+  height:52px;
+  margin:-26px 0 0 -26px;
+  pointer-events:none;
+  z-index:6;
+  border-radius:50%;
+  background:radial-gradient(circle,var(--mango) 0%,var(--leaf) 48%,transparent 72%);
+  animation:splatBurst .36s cubic-bezier(.16,1,.3,1) forwards;
+}
+.splat::before,.splat::after{
+  content:"";
+  position:absolute;
+  inset:6px;
+  border-radius:50%;
+  border:3px dashed var(--g);
+}
+.splat::after{
+  inset:14px;
+  border:0;
+  background:var(--g);
+  opacity:.45;
+}
+@keyframes splatBurst{
+  0%{opacity:.95;transform:scale(.35) rotate(0deg)}
+  60%{opacity:.85;transform:scale(1.15) rotate(18deg)}
+  100%{opacity:0;transform:scale(1.35) rotate(28deg)}
+}
+
+/* Countdown & Get Ready overlays */
+.overlay-msg{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  pointer-events:none;
+  z-index:10;
+  text-align:center;
+  padding:1rem;
+}
+.ready-backdrop{
+  background:var(--scrim);
+}
+.ready-title{
+  font:800 clamp(1.35rem,5.5vw,1.8rem)/1.15 Georgia,serif;
+  color:var(--g);
+  margin-bottom:.25rem;
+}
+.ready-num{
+  font:900 clamp(3.4rem,16vw,5rem)/1 system-ui,-apple-system,sans-serif;
+  color:var(--mango-ink);
+  animation:countPop .55s cubic-bezier(.22,1,.36,1) both;
+}
+.big-countdown{
+  font:900 clamp(4.2rem,20vw,6.2rem)/1 system-ui,-apple-system,sans-serif;
+  color:var(--danger);
+  opacity:.9;
+  text-shadow:0 4px 16px rgba(0,0,0,.18);
+  animation:countPop .65s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes countPop{
+  0%{opacity:0;transform:scale(.45)}
+  35%{opacity:.96;transform:scale(1.12)}
+  100%{opacity:.85;transform:scale(1)}
+}
+
+/* Bee hit screen shake & red flash */
+.shake-screen{animation:screenShake .34s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes screenShake{
+  0%,100%{transform:translate3d(0,0,0)}
+  15%{transform:translate3d(-7px,2px,0)}
+  30%{transform:translate3d(7px,-3px,0)}
+  45%{transform:translate3d(-6px,-2px,0)}
+  60%{transform:translate3d(5px,3px,0)}
+  75%{transform:translate3d(-3px,1px,0)}
+}
+#red-flash{
+  position:fixed;
+  inset:0;
+  background:var(--danger);
+  opacity:0;
+  pointer-events:none;
+  z-index:50;
+}
+#red-flash.flash{animation:redFlash .32s ease-out both}
+@keyframes redFlash{
+  0%{opacity:0}
+  25%{opacity:.36}
+  100%{opacity:0}
+}
+
+/* Mango Match grid & 3D flip cards */
+.match-stage{
+  position:relative;
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+#g{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  grid-template-rows:repeat(4,1fr);
+  gap:8px;
+  width:100%;
+  flex:1 1 auto;
+  min-height:0;
+  max-height:480px;
+  perspective:700px;
+}
+.mcard{
+  position:relative;
+  width:100%;
+  height:100%;
+  min-height:54px;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:14px;
+  background:transparent;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.mcard:hover:not(:disabled){background:transparent}
+.mcard:active:not(:disabled){transform:scale(.96)}
+.mcard-inner{
+  position:relative;
+  display:block;
+  width:100%;
+  height:100%;
+  transform-style:preserve-3d;
+  transition:transform .32s cubic-bezier(.22,1,.36,1);
+  border-radius:14px;
+}
+.mcard.flipped .mcard-inner,
+.mcard.matched .mcard-inner{
+  transform:rotateY(180deg);
+}
+.mcard-face{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:14px;
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+  font-size:clamp(1.75rem,8vw,2.35rem);
+  font-weight:800;
+  user-select:none;
+}
+.mcard-front{
+  background:var(--leaf);
+  color:var(--ink);
+  border:2px solid var(--g);
+}
+.mcard-back{
+  background:var(--card);
+  color:var(--ink);
+  border:2px solid var(--g);
+  transform:rotateY(180deg);
+}
+.mcard.matched .mcard-back{
+  border-color:var(--mango);
+  background:var(--ok-bg);
+  box-shadow:0 0 0 3px var(--mango),0 0 16px rgba(245,166,35,.55);
+  animation:matchPop .38s cubic-bezier(.22,1,.36,1);
+}
+@keyframes matchPop{
+  0%{transform:rotateY(180deg) scale(1)}
+  50%{transform:rotateY(180deg) scale(1.07)}
+  100%{transform:rotateY(180deg) scale(1)}
+}
+.mcard.wrong{
+  animation:cardShake .36s cubic-bezier(.36,.07,.19,.97);
+}
+.mcard.wrong .mcard-back{
+  border-color:var(--danger);
+  background:var(--danger-bg);
+}
+@keyframes cardShake{
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-6px)}
+  40%{transform:translateX(6px)}
+  60%{transform:translateX(-4px)}
+  80%{transform:translateX(4px)}
+}
+.match-done{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:1rem;
+  background:var(--scrim);
+  z-index:12;
+  animation:screenIn .2s ease both;
+}
+.match-done-box{
+  width:100%;
+  max-width:20rem;
+  background:var(--card);
+  border:3px solid var(--g);
+  border-radius:16px;
+  padding:1rem;
+  text-align:center;
+}
+.match-done-box p{
+  font-weight:700;
+  color:var(--g);
+  margin:0 0 .5rem;
+}
+
+/* Confetti canvas */
+#confetti{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:40;
+}
+
+@media (max-height:600px){
+  .topbar{padding:.35rem .85rem .15rem}
+  .hud{margin-bottom:.3rem}
+  .hud-pill{padding:.3rem .6rem;font-size:.9rem}
+  #g{gap:6px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .screen,.pop,.splat,.ready-num,.big-countdown,.hud-timer.danger,.shake-screen,.mcard.wrong,.mcard.matched .mcard-back{
+    animation:none !important;
+  }
+  .mcard-inner{transition:none !important}
+  .bar i{transition:none !important}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <span class="brand-tag" id="top-title">Harumanis Pest Attack</span>
+  <button type="button" class="mute-btn" id="mute-btn" aria-pressed="false" aria-label="Mute sound">
+    <svg id="mute-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+      <path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"></path>
+    </svg>
+    <span id="mute-txt">Sound</span>
+  </button>
+</header>
+<div id="red-flash" aria-hidden="true"></div>
+<main id="app"></main>
+<script>
+const app=document.getElementById('app');
+const redFlash=document.getElementById('red-flash');
+const muteBtn=document.getElementById('mute-btn');
+const muteTxt=document.getElementById('mute-txt');
+const muteIco=document.getElementById('mute-ico');
+const reduceMotion=()=>window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function el(tag,text,cls,p=app){
+  const e=document.createElement(tag);
+  if(text!==undefined&&text!==null)e.textContent=text;
+  if(cls)e.className=cls;
+  p.append(e);
+  return e;
+}
+function btn(t,f,c,p=app){
+  const b=el('button',t,c,p);
+  b.type='button';
+  b.onclick=f;
+  return b;
+}
+
+/* Web Audio synthesizer - initialized only after player taps Start */
+const SFX=(()=>{
+  let ctx=null,muted=false,unlocked=false;
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  function updateMuteUI(){
+    muteBtn.setAttribute('aria-pressed',String(muted));
+    muteBtn.setAttribute('aria-label',muted?'Unmute sound':'Mute sound');
+    muteTxt.textContent=muted?'Muted':'Sound';
+    muteIco.innerHTML=muted
+      ?'<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="22" y1="9" x2="16" y2="15"></line><line x1="16" y1="9" x2="22" y2="15"></line>'
+      :'<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"></path>';
+  }
+  function unlock(){
+    unlocked=true;
+    if(!AudioCtx)return;
+    try{
+      if(!ctx)ctx=new AudioCtx();
+      if(ctx.state==='suspended')ctx.resume();
+    }catch(e){}
+  }
+  function ready(){
+    if(muted||!unlocked||!ctx)return false;
+    if(ctx.state==='suspended'){try{ctx.resume()}catch(e){}}
+    return true;
+  }
+  function tone(freq,dur,type,gainVal,delay=0,endFreq=null){
+    if(!ready())return;
+    try{
+      const now=ctx.currentTime+delay;
+      const o=ctx.createOscillator();
+      const g=ctx.createGain();
+      o.type=type;
+      o.frequency.setValueAtTime(freq,now);
+      if(endFreq)o.frequency.exponentialRampToValueAtTime(Math.max(20,endFreq),now+dur);
+      g.gain.setValueAtTime(0.0001,now);
+      g.gain.linearRampToValueAtTime(gainVal,now+0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001,now+dur);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(now);
+      o.stop(now+dur+0.02);
+    }catch(e){}
+  }
+  muteBtn.onclick=()=>{muted=!muted;updateMuteUI()};
+  updateMuteUI();
+  return{
+    unlock,
+    squash(){tone(520,.085,'triangle',.16,0,220);tone(780,.05,'sine',.09,.015,960)},
+    bee(){tone(165,.13,'sawtooth',.16,0,110);tone(140,.14,'square',.13,.09,95)},
+    match(){tone(523.25,.12,'triangle',.15,0);tone(659.25,.12,'triangle',.15,.08);tone(783.99,.18,'triangle',.16,.16)},
+    correct(){tone(523.25,.11,'sine',.16,0);tone(783.99,.2,'sine',.17,.09)},
+    wrong(){tone(310,.13,'triangle',.15,0,260);tone(220,.18,'triangle',.15,.11,185)},
+    beep(freq=880){tone(freq,.085,'sine',.14,0)},
+    readyTick(go=false){tone(go?784:440,go?.15:.07,'triangle',.13,0)},
+    gameover(pts){
+      if(pts>0){
+        tone(523.25,.12,'triangle',.15,0);
+        tone(659.25,.12,'triangle',.15,.1);
+        tone(783.99,.12,'triangle',.15,.2);
+        tone(1046.5,.28,'triangle',.18,.3);
+      }else{
+        tone(440,.14,'triangle',.13,0);
+        tone(392,.14,'triangle',.13,.13);
+        tone(349.23,.24,'triangle',.14,.26);
+      }
+    }
+  };
+})();
+
+function vibrate(pattern){
+  if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function'){
+    try{navigator.vibrate(pattern)}catch(e){}
+  }
+}
+
+function triggerRedFlash(){
+  redFlash.classList.remove('flash');
+  void redFlash.offsetWidth;
+  redFlash.classList.add('flash');
+}
+
+function triggerShake(target){
+  if(reduceMotion()||!target)return;
+  target.classList.remove('shake-screen');
+  void target.offsetWidth;
+  target.classList.add('shake-screen');
+}
+
+let activeCleanups=[];
+function cleanup(){
+  clearInterval(timer);
+  timer=null;
+  activeCleanups.forEach(fn=>{try{fn()}catch(e){}});
+  activeCleanups=[];
+  document.body.classList.remove('in-game');
+  const c=document.getElementById('confetti');
+  if(c)c.remove();
+}
+function onCleanup(fn){activeCleanups.push(fn)}
+
+function setScreen(isGame=false){
+  cleanup();
+  app.innerHTML='';
+  if(isGame)document.body.classList.add('in-game');
+  return el('div','',isGame?'screen game-screen':'screen',app);
+}
+
+async function board(parent){
+  const box=el('div','Loading leaderboard…','card',parent);
+  try{
+    const r=await fetch('/api/scores');
+    if(!r.ok)throw 0;
+    const rows=await r.json();
+    box.textContent='';
+    el('b','🏆 Top 10','board-title',box);
+    const t=el('table','','',box);
+    rows.forEach((x,i)=>{
+      const tr=el('tr','','',t);
+      el('td',i+1,'',tr);
+      el('td',x.name,'',tr);
+      el('td',x.score+' pts','',tr);
+    });
+    if(!rows.length)el('p','No scores yet. Be the first!','',box);
+  }catch(e){
+    box.textContent='Leaderboard could not load.';
+  }
+}
+
 const Q=[["What fruit is Harumanis?","Mango","Banana","Guava"],
 ["What is the name of the nursery in our project?","Bakri Nursery","Bakar Nursery","Bukit Nursery"],
 ["What does Bakri Nursery mainly sell?","Fruit saplings","Furniture","Cars"],
@@ -36,33 +770,430 @@ const Q=[["What fruit is Harumanis?","Mango","Banana","Guava"],
 ["Which season should the system be ready for?","Harumanis season","Snow season","Football season"],
 ["The title says: Growing Beyond…","Paper","Plastic","Pots"]];
 
+const FACT=["Harumanis is a well-known mango from Perlis.", "Our project is with Bakri Nursery.", "Bakri Nursery mainly sells fruit saplings.", "Harumanis, rambutan and durian are key saplings.", "The nursery is a family-run business.", "Records are written by hand in a book.", "We help the nursery move from paper to digital.", "Paper books make tracking slow.", "Our system adds up totals automatically.", "Our system helps keep track of stock.", "POS records sales at the counter.", "A phone shortcut gives quick access.", "Our preferred choice has RM0 capital cost.", "Demand rises in the Harumanis season.", "Our title is Growing Beyond Paper."];
+
 let deck,n,score,timer;
 const mix=a=>[...a].sort(()=>Math.random()-.5);
 let mem=0;
-function used(){if(location.search==='?booth')return 0;try{return Math.max(mem,Number(localStorage.getItem('plays'))||0)}catch(e){return mem}}
-function home(){clearInterval(timer);app.innerHTML='';el('h1','Harumanis Pest Attack');el('div','Answer correctly to unlock 8 seconds of pest squashing. Tap 🐛🐌🦗 to score. Don’t hit the 🐝, it helps your flowers (−3). 6 rounds, with Mango Match too. Hint: check our poster!','card');const left=3-used();if(left>0)btn('Start ('+left+' left)',()=>{if(used()>=3)return home();try{localStorage.setItem('plays',used()+1)}catch(e){}mem++;deck=mix(Q);n=0;score=0;ask()});else el('div','You’ve used all 3 tries. Thanks for playing!','card');board()}
-const FACT=["Harumanis is a well-known mango from Perlis.", "Our project is with Bakri Nursery.", "Bakri Nursery mainly sells fruit saplings.", "Harumanis, rambutan and durian are key saplings.", "The nursery is a family-run business.", "Records are written by hand in a book.", "We help the nursery move from paper to digital.", "Paper books make tracking slow.", "Our system adds up totals automatically.", "Our system helps keep track of stock.", "POS records sales at the counter.", "A phone shortcut gives quick access.", "Our preferred choice has RM0 capital cost.", "Demand rises in the Harumanis season.", "Our title is Growing Beyond Paper."];
-function ask(){if(n==6)return finish();n++;const item=deck.pop(),[q,right,...wrong]=item;app.innerHTML='';el('p','Round '+n+' of 6 · Score '+score);el('div',q,'card order');
-mix([right,...wrong]).forEach(a=>btn(a,()=>{const ok=a===right;app.innerHTML='';el('div',ok?'✅ Correct!':'❌ It was: '+right,'card order');el('div','💡 '+FACT[Q.indexOf(item)],'card');
-if(!ok)btn(n<6?'Next question':'See my score',ask);else if(n%2)btn('Squash the pests!',attack);else btn('Play Mango Match!',match)}))}
-function match(){app.innerHTML='';const top=el('p','');const g=el('div','');g.id='g';let open=[],found=0,lock=false,left=25;
-top.textContent='25s · Score '+score;
-const next=()=>{clearInterval(timer);ask()};
-mix(['🥭','🌱','🌸','🐝','🍈','🪴'].flatMap(x=>[x,x])).forEach(v=>{const c=el('button','❓','c',g);c.onclick=()=>{if(lock||c.textContent!=='❓'||!left)return;c.textContent=v;open.push(c);if(open.length<2)return;
-const [x,y]=open;open=[];if(x.textContent===y.textContent){score+=3;found++;top.textContent=left+'s · Score '+score;if(found==6){left=0;clearInterval(timer);btn('All matched! Continue',next)}}
-else{lock=true;setTimeout(()=>{x.textContent=y.textContent='❓';lock=false},600)}}});
-timer=setInterval(()=>{left--;top.textContent=left+'s · Score '+score;if(left<=0)next()},1000)}
-function attack(){app.innerHTML='';const top=el('p','');const f=el('div','','card');f.id='f';let t=0,live=[];
-timer=setInterval(()=>{t++;
-if(t%9==1){const p=el('button',Math.random()<.2?'🐝':['🐛','🐌','🦗'][Math.random()*3|0],'',f);p.y=0;p.style.left=Math.random()*80+'%';p.style.top='0px';
-p.onpointerdown=()=>{if(p.gone)return;p.gone=true;score=Math.max(0,score+(p.textContent=='🐝'?-3:1));p.remove()};live.push(p)}
-live=live.filter(p=>!p.gone);live.forEach(p=>{p.y+=5+n;p.style.top=p.y+'px';if(p.y>f.clientHeight){p.gone=true;p.remove()}});
-top.textContent=Math.ceil((160-t)/20)+'s · Score '+score;
-if(t>=160){clearInterval(timer);ask()}},50)}
-function finish(){app.innerHTML='';el('h1','You scored '+score+' points!');const inp=el('input','');inp.placeholder='Your nickname';inp.maxLength=12;
-btn('Save my score',async e=>{e.target.disabled=true;
-try{const r=await fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:inp.value.trim()||'Player',score})});if(!r.ok)throw 0;home()}
-catch(x){e.target.disabled=false;e.target.textContent='Not saved. Try again'}});
-btn('Skip',home,'alt')}
+function used(){
+  if(location.search==='?booth')return 0;
+  try{return Math.max(mem,Number(localStorage.getItem('plays'))||0)}
+  catch(e){return mem}
+}
+
+function home(){
+  const s=setScreen(false);
+  el('h1','Harumanis Pest Attack','',s);
+  el('div','Answer correctly to unlock 8 seconds of pest squashing. Tap 🐛🐌🦗 to score. Don’t hit the 🐝, it helps your flowers (−3). 6 rounds, with Mango Match too. Hint: check our poster!','card',s);
+  const left=3-used();
+  if(left>0){
+    btn('Start ('+left+' left)',()=>{
+      if(used()>=3)return home();
+      SFX.unlock();
+      try{localStorage.setItem('plays',used()+1)}catch(e){}
+      mem++;
+      deck=mix(Q);
+      n=0;
+      score=0;
+      ask();
+    },'',s);
+  }else{
+    el('div','You’ve used all 3 tries. Thanks for playing!','card',s);
+  }
+  board(s);
+}
+
+function ask(){
+  if(n==6)return finish();
+  n++;
+  const item=deck.pop(),[q,right,...wrong]=item;
+  const s=setScreen(false);
+  el('h1','Round '+n+' of 6 · Score '+score,'meta',s);
+  el('div',q,'card order',s);
+  mix([right,...wrong]).forEach(a=>btn(a,()=>{
+    const ok=a===right;
+    if(ok)SFX.correct();else SFX.wrong();
+    const res=setScreen(false);
+    el('h1','Round '+n+' of 6 · Score '+score,'meta',res);
+    el('div',ok?'✅ Correct!':'❌ It was: '+right,'card order '+(ok?'result-ok':'result-bad'),res);
+    el('div','💡 '+FACT[Q.indexOf(item)],'card fact-card',res);
+    if(!ok)btn(n<6?'Next question':'See my score',ask,'',res);
+    else if(n%2)btn('Squash the pests!',attack,'',res);
+    else btn('Play Mango Match!',match,'',res);
+  },'',s));
+}
+
+function spawnPop(container,x,y,text,cls){
+  const p=el('span',text,'pop '+cls,container);
+  p.style.left=x+'px';
+  p.style.top=y+'px';
+  p.setAttribute('aria-hidden','true');
+  const tid=setTimeout(()=>p.remove(),650);
+  onCleanup(()=>clearTimeout(tid));
+}
+
+function spawnSplat(container,x,y){
+  const sp=el('span','','splat',container);
+  sp.style.left=x+'px';
+  sp.style.top=y+'px';
+  sp.setAttribute('aria-hidden','true');
+  const tid=setTimeout(()=>sp.remove(),390);
+  onCleanup(()=>clearTimeout(tid));
+}
+
+function showCountdownNum(overlay,num){
+  overlay.innerHTML='';
+  el('span',String(num),'big-countdown',overlay);
+}
+
+function match(){
+  const s=setScreen(true);
+  el('h1','Mango Match','sr-only',s);
+  const hud=el('div','','hud',s);
+  const timerEl=el('span','25s','hud-pill hud-timer',hud);
+  const bar=el('div','','bar',hud);
+  const barFill=el('i','','',bar);
+  const scoreEl=el('span','Score '+score,'hud-pill hud-score',hud);
+
+  const stage=el('div','','match-stage',s);
+  const g=el('div','','',stage);
+  g.id='g';
+  const countOverlay=el('div','','overlay-msg',stage);
+  countOverlay.setAttribute('aria-hidden','true');
+
+  let open=[],found=0,lock=false,left=25,ended=false;
+  const total=25;
+  const next=()=>{if(ended)return;ended=true;ask()};
+
+  const names={'🥭':'Mango','🌱':'Sapling','🌸':'Blossom','🐝':'Bee','🍈':'Melon','🪴':'Potted plant'};
+  mix(['🥭','🌱','🌸','🐝','🍈','🪴'].flatMap(x=>[x,x])).forEach((v,idx)=>{
+    const c=el('button','','mcard',g);
+    c.type='button';
+    c.setAttribute('aria-label','Hidden card '+(idx+1));
+    c.dataset.val=v;
+    const inner=el('span','','mcard-inner',c);
+    const front=el('span','?','mcard-face mcard-front',inner);
+    front.setAttribute('aria-hidden','true');
+    const back=el('span',v,'mcard-face mcard-back',inner);
+    back.setAttribute('aria-hidden','true');
+
+    c.onclick=()=>{
+      if(lock||ended||!left||c.classList.contains('flipped')||c.classList.contains('matched'))return;
+      c.classList.add('flipped');
+      c.setAttribute('aria-label','Card '+(idx+1)+': '+(names[v]||v));
+      open.push(c);
+      if(open.length<2)return;
+
+      const [x,y]=open;
+      open=[];
+      if(x.dataset.val===y.dataset.val){
+        score+=3;
+        found++;
+        x.classList.add('matched');
+        y.classList.add('matched');
+        x.disabled=true;
+        y.disabled=true;
+        SFX.match();
+        scoreEl.textContent='Score '+score;
+        scoreEl.classList.remove('bump');
+        void scoreEl.offsetWidth;
+        scoreEl.classList.add('bump');
+
+        const stageRect=stage.getBoundingClientRect();
+        const r=y.getBoundingClientRect();
+        spawnPop(stage,r.left-stageRect.left+r.width/2,r.top-stageRect.top+r.height/2,'+3','pop-match');
+
+        if(found===6){
+          left=0;
+          clearInterval(timer);
+          timerEl.classList.remove('danger');
+          bar.classList.remove('danger');
+          countOverlay.innerHTML='';
+          const done=el('div','','match-done',stage);
+          const box=el('div','','match-done-box',done);
+          el('p','All matched! +3 each','',box);
+          const cont=btn('All matched! Continue',next,'',box);
+          cont.focus();
+        }
+      }else{
+        lock=true;
+        SFX.wrong();
+        x.classList.add('wrong');
+        y.classList.add('wrong');
+        const tid=setTimeout(()=>{
+          x.classList.remove('flipped','wrong');
+          y.classList.remove('flipped','wrong');
+          x.setAttribute('aria-label','Hidden card');
+          y.setAttribute('aria-label','Hidden card');
+          lock=false;
+        },620);
+        onCleanup(()=>clearTimeout(tid));
+      }
+    };
+  });
+
+  timer=setInterval(()=>{
+    if(ended)return;
+    left--;
+    timerEl.textContent=Math.max(0,left)+'s';
+    barFill.style.transform='scaleX('+Math.max(0,left/total)+')';
+    if(left<=5&&left>0){
+      timerEl.classList.add('danger');
+      bar.classList.add('danger');
+      showCountdownNum(countOverlay,left);
+      SFX.beep(left===1?1040:880);
+    }
+    if(left<=0)next();
+  },1000);
+}
+
+function attack(){
+  const s=setScreen(true);
+  el('h1','Pest Squash','sr-only',s);
+  const hud=el('div','','hud',s);
+  const timerEl=el('span','8s','hud-pill hud-timer',hud);
+  const bar=el('div','','bar',hud);
+  const barFill=el('i','','',bar);
+  const scoreEl=el('span','Score '+score,'hud-pill hud-score',hud);
+
+  const f=el('div','','card',s);
+  f.id='f';
+
+  const readyOverlay=el('div','','overlay-msg ready-backdrop',f);
+  const countOverlay=el('div','','overlay-msg',f);
+  countOverlay.setAttribute('aria-hidden','true');
+
+  let stopped=false;
+  onCleanup(()=>{stopped=true});
+
+  function runReady(step){
+    if(stopped)return;
+    readyOverlay.innerHTML='';
+    if(step>0){
+      el('div','Get ready!','ready-title',readyOverlay);
+      el('div',String(step),'ready-num',readyOverlay);
+      SFX.readyTick(false);
+      const tid=setTimeout(()=>runReady(step-1),580);
+      onCleanup(()=>clearTimeout(tid));
+    }else{
+      el('div','Go!','ready-num',readyOverlay);
+      SFX.readyTick(true);
+      const tid=setTimeout(()=>{
+        readyOverlay.remove();
+        startWave();
+      },260);
+      onCleanup(()=>clearTimeout(tid));
+    }
+  }
+
+  function startWave(){
+    if(stopped)return;
+    const duration=8000;
+    const spawnEvery=450;
+    const speed=(5+n)*20;
+    let startTime=performance.now();
+    let lastTime=startTime;
+    let nextSpawn=0;
+    let lastWarnSec=4;
+    let live=[];
+    let rafId=0;
+    const fieldW=Math.max(160,f.clientWidth);
+    const fieldH=Math.max(200,f.clientHeight);
+    const maxX=Math.max(8,fieldW-72);
+
+    onCleanup(()=>cancelAnimationFrame(rafId));
+
+    function spawnPest(){
+      const isBee=Math.random()<.2;
+      const glyph=isBee?'🐝':['🐛','🐌','🦗'][Math.random()*3|0];
+      const p=el('button',glyph,'pest',f);
+      p.type='button';
+      p.setAttribute('aria-label',isBee?'Bee, do not tap':'Squash pest');
+      const curMaxX=Math.max(8,(f.clientWidth||fieldW)-72);
+      p.x=8+Math.random()*(curMaxX-8);
+      p.y=-10;
+      p.gone=false;
+      p.style.transform='translate3d('+p.x+'px,'+p.y+'px,0)';
+      const hit=ev=>{
+        if(p.gone||stopped)return;
+        if(ev&&ev.type==='pointerdown')ev.preventDefault();
+        p.gone=true;
+        const curH=f.clientHeight||fieldH;
+        const cx=p.x+32;
+        const cy=Math.max(28,Math.min(curH-24,p.y+32));
+        if(isBee){
+          score=Math.max(0,score-3);
+          SFX.bee();
+          spawnPop(f,cx,cy,'-3','pop-minus');
+          triggerShake(s);
+          triggerRedFlash();
+          vibrate([90,40,90]);
+        }else{
+          score+=1;
+          SFX.squash();
+          spawnSplat(f,cx,cy);
+          spawnPop(f,cx,cy,'+1','pop-plus');
+          scoreEl.classList.remove('bump');
+          void scoreEl.offsetWidth;
+          scoreEl.classList.add('bump');
+        }
+        scoreEl.textContent='Score '+score;
+        p.remove();
+      };
+      p.onpointerdown=hit;
+      p.onclick=hit;
+      live.push(p);
+    }
+
+    function frame(now){
+      if(stopped)return;
+      const elapsed=now-startTime;
+      const dt=Math.min((now-lastTime)/1000,.1);
+      lastTime=now;
+
+      while(elapsed>=nextSpawn&&elapsed<duration){
+        spawnPest();
+        nextSpawn+=spawnEvery;
+      }
+
+      const h=f.clientHeight||fieldH;
+      for(let i=live.length-1;i>=0;i--){
+        const p=live[i];
+        if(p.gone){live.splice(i,1);continue}
+        p.y+=speed*dt;
+        if(p.y>h){
+          p.gone=true;
+          p.remove();
+          live.splice(i,1);
+        }else{
+          p.style.transform='translate3d('+p.x+'px,'+p.y+'px,0)';
+        }
+      }
+
+      const rem=Math.max(0,duration-elapsed);
+      const secLeft=Math.ceil(rem/1000);
+      timerEl.textContent=secLeft+'s';
+      barFill.style.transform='scaleX('+(rem/duration)+')';
+
+      if(secLeft<=3&&secLeft>0&&secLeft<lastWarnSec){
+        lastWarnSec=secLeft;
+        timerEl.classList.add('danger');
+        bar.classList.add('danger');
+        showCountdownNum(countOverlay,secLeft);
+        SFX.beep(secLeft===1?1040:880);
+      }
+
+      if(elapsed>=duration){
+        stopped=true;
+        ask();
+        return;
+      }
+      rafId=requestAnimationFrame(frame);
+    }
+    rafId=requestAnimationFrame(frame);
+  }
+
+  runReady(3);
+}
+
+function launchConfetti(){
+  if(reduceMotion())return;
+  const canvas=document.createElement('canvas');
+  canvas.id='confetti';
+  canvas.setAttribute('aria-hidden','true');
+  document.body.append(canvas);
+  const ctx=canvas.getContext('2d');
+  if(!ctx){canvas.remove();return}
+
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  let w=window.innerWidth,h=window.innerHeight;
+  canvas.width=Math.round(w*dpr);
+  canvas.height=Math.round(h*dpr);
+  ctx.scale(dpr,dpr);
+
+  const colors=['#f5a623','#255126','#8fca7f','#e5534b','#fff1c2'];
+  const pieces=[];
+  for(let i=0;i<56;i++){
+    pieces.push({
+      x:w*(.15+Math.random()*.7),
+      y:-10-Math.random()*h*.35,
+      vx:(Math.random()-.5)*190,
+      vy:130+Math.random()*210,
+      size:6+Math.random()*6,
+      rot:Math.random()*Math.PI*2,
+      vr:(Math.random()-.5)*9,
+      color:colors[i%colors.length]
+    });
+  }
+
+  const start=performance.now();
+  let last=start,rafId=0,done=false;
+  onCleanup(()=>{done=true;cancelAnimationFrame(rafId);canvas.remove()});
+
+  function step(now){
+    if(done)return;
+    const elapsed=now-start;
+    const dt=Math.min((now-last)/1000,.05);
+    last=now;
+    ctx.clearRect(0,0,w,h);
+    const fade=elapsed>2400?Math.max(0,1-(elapsed-2400)/1000):1;
+    ctx.globalAlpha=fade;
+
+    let visible=0;
+    for(let i=0;i<pieces.length;i++){
+      const p=pieces[i];
+      p.vy+=260*dt;
+      p.x+=p.vx*dt;
+      p.y+=p.vy*dt;
+      p.rot+=p.vr*dt;
+      if(p.y<h+20)visible++;
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle=p.color;
+      ctx.fillRect(-p.size/2,-p.size*.32,p.size,p.size*.64);
+      ctx.restore();
+    }
+
+    if(elapsed<3400&&visible>0){
+      rafId=requestAnimationFrame(step);
+    }else{
+      done=true;
+      canvas.remove();
+    }
+  }
+  rafId=requestAnimationFrame(step);
+}
+
+function finish(){
+  const s=setScreen(false);
+  s.classList.add('finish-wrap');
+  SFX.gameover(score);
+  launchConfetti();
+  el('h1','You scored '+score+' points!','',s);
+  const lbl=el('label','Your nickname','field-label',s);
+  lbl.htmlFor='nickname';
+  const inp=el('input','','',s);
+  inp.id='nickname';
+  inp.placeholder='Your nickname';
+  inp.maxLength=12;
+  inp.autocomplete='nickname';
+  btn('Save my score',async e=>{
+    e.target.disabled=true;
+    e.target.textContent='Saving…';
+    try{
+      const r=await fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:inp.value.trim()||'Player',score})});
+      if(!r.ok)throw 0;
+      home();
+    }catch(x){
+      e.target.disabled=false;
+      e.target.textContent='Not saved. Try again';
+    }
+  },'',s);
+  btn('Skip',home,'alt',s);
+}
+
 home();
-</script></body></html>
+</script>
+</body>
+</html>
