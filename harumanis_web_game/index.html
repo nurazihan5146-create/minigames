@@ -919,13 +919,29 @@ input{
   border-radius:16px;
   padding:.75rem .9rem;
 }
+.ws-hint-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  margin:0 0 .25rem;
+}
 .ws-word-num{
   font:700 .82rem/1.2 system-ui,-apple-system,sans-serif;
   color:var(--muted);
-  margin:0 0 .2rem;
+  margin:0;
 }
+.ws-diff{
+  font:800 .76rem/1 system-ui,-apple-system,sans-serif;
+  padding:4px 9px;
+  border-radius:999px;
+  white-space:nowrap;
+}
+.ws-diff-easy{background:var(--ok-bg);color:var(--ok);border:1.5px solid var(--ok)}
+.ws-diff-medium{background:var(--gold-bg);color:var(--gold-ink);border:1.5px solid var(--mango)}
+.ws-diff-hard{background:var(--danger-bg);color:var(--danger);border:1.5px solid var(--danger)}
 .ws-hint{
-  font-size:clamp(1.05rem,4.2vw,1.25rem);
+  font-size:clamp(1.02rem,4.1vw,1.22rem);
   font-weight:700;
   margin:0;
 }
@@ -933,23 +949,24 @@ input{
   display:flex;
   justify-content:center;
   align-items:center;
-  gap:5px;
-  min-height:54px;
+  gap:4px;
+  min-height:52px;
   padding:4px 0;
 }
 .ws-slots.wrong{animation:cardShake .36s cubic-bezier(.36,.07,.19,.97)}
 .ws-slot{
-  flex:0 1 44px;
-  min-width:34px;
-  height:48px;
-  min-height:48px;
+  flex:1 1 0;
+  max-width:44px;
+  min-width:26px;
+  height:46px;
+  min-height:46px;
   margin:0;
   padding:0;
   border-radius:10px;
   border:2px dashed var(--g);
   background:var(--card);
   color:var(--ink);
-  font:800 1.25rem/1 system-ui,-apple-system,sans-serif;
+  font:800 clamp(.95rem,4.2vw,1.22rem)/1 system-ui,-apple-system,sans-serif;
   display:inline-flex;
   align-items:center;
   justify-content:center;
@@ -1322,20 +1339,41 @@ const FACT=["Harumanis is a well-known mango from Perlis.", "Our project is with
 let deck,n,score,timer,correctCount=0,goldenSpawnedTotal=0;
 const mix=a=>[...a].sort(()=>Math.random()-.5);
 
-const WORDS=[
-  ['MANGO','Sweet golden fruit of Perlis'],
-  ['PERLIS','Malaysian state famous for Harumanis'],
-  ['BAKRI','Name of our family nursery'],
-  ['SAPLING','Young fruit tree sold at the nursery'],
-  ['DURIAN','Spiky king of fruits sapling'],
-  ['ORCHARD','Farm where fruit trees grow'],
-  ['STOCK','Items tracked by our digital system'],
-  ['PAPER','Growing Beyond ____ (old record book)'],
-  ['DIGITAL','Modern way Bakri Nursery tracks sales'],
-  ['FLOWER','Bees help pollinate this on the tree'],
-  ['SEASON','Time of year Harumanis demand rises'],
-  ['HARVEST','Picking ripe mangoes from the tree']
-];
+const WORDS_BY_LEVEL={
+  easy:{
+    label:'Easy',cls:'ws-diff-easy',base:10,sec:20,
+    list:[
+      ['MANGO','Sweet golden fruit of Perlis'],
+      ['BAKRI','Name of our family nursery'],
+      ['STOCK','Items tracked by our digital system'],
+      ['PAPER','Growing Beyond ____ (old record book)'],
+      ['TREE','Harumanis grows on this'],
+      ['SEED','Small start that grows into a sapling']
+    ]
+  },
+  medium:{
+    label:'Medium',cls:'ws-diff-medium',base:20,sec:22,
+    list:[
+      ['PERLIS','Malaysian state famous for Harumanis'],
+      ['DURIAN','Spiky king of fruits sapling'],
+      ['FLOWER','Bees help pollinate this on the tree'],
+      ['SEASON','Time of year Harumanis demand rises'],
+      ['SAPLING','Young fruit tree sold at the nursery'],
+      ['ORCHARD','Farm where fruit trees grow']
+    ]
+  },
+  hard:{
+    label:'Hard',cls:'ws-diff-hard',base:35,sec:25,
+    list:[
+      ['HARVEST','Picking ripe mangoes from the tree'],
+      ['DIGITAL','Modern way Bakri Nursery tracks sales'],
+      ['NURSERY','Place that grows and sells young saplings'],
+      ['RAMBUTAN','Red hairy fruit sapling sold at Bakri Nursery'],
+      ['HARUMANIS','Famous fragrant Perlis mango'],
+      ['AUTOMATIC','How our system adds up sales totals']
+    ]
+  }
+};
 
 function setSessionControls(mode){
   if(!mode){
@@ -1395,9 +1433,9 @@ function scrambleHome(){
   const card=el('div','','card',s);
   const ul=el('ul','','rules-list',card);
   [
-    ['6 Words:', ' Unscramble Bakri Nursery and Harumanis words using the hint.'],
-    ['Tap Letters:', ' Tap tiles to spell the word, or tap a slot to remove a letter.'],
-    ['Speed & Combo:', ' 20s per word. Streak solves for x2 and x3 plus a time bonus.']
+    ['Difficulty:', ' Starts Easy (+10), then Medium (+20), then Hard (+35).'],
+    ['Tap Letters:', ' Tap tiles to spell, or tap Clear to undo the last letter.'],
+    ['Combo & Speed:', ' Streak solves give x2 and x3 plus a time bonus.']
   ].forEach(([k,v])=>{
     const li=el('li','','',ul);
     el('b',k,'',li);
@@ -1424,19 +1462,24 @@ function scrambleLetters(word){
 }
 
 function scramblePlay(){
-  const wsDeck=mix(WORDS).slice(0,6);
+  const pick=(lvl,count)=>mix(lvl.list).slice(0,count).map(([word,hint])=>({word,hint,label:lvl.label,cls:lvl.cls,base:lvl.base,sec:lvl.sec}));
+  const wsDeck=[
+    ...pick(WORDS_BY_LEVEL.easy,2),
+    ...pick(WORDS_BY_LEVEL.medium,2),
+    ...pick(WORDS_BY_LEVEL.hard,2)
+  ];
   let wsIdx=0,wsScore=0,wsSolved=0,wsStreak=0;
 
   function nextWord(){
     if(wsIdx>=wsDeck.length)return scrambleFinish(wsScore,wsSolved);
-    const [word,hint]=wsDeck[wsIdx];
+    const {word,hint,label,cls,base,sec}=wsDeck[wsIdx];
     const s=setScreen(true);
     setSessionControls('scramble');
     topTitle.textContent='Harumanis Word Scramble';
     el('h1','Word Scramble','sr-only',s);
 
     const hud=el('div','','hud',s);
-    const timerEl=el('span','20s','hud-pill hud-timer',hud);
+    const timerEl=el('span',sec+'s','hud-pill hud-timer',hud);
     const comboEl=el('span','x'+comboMult(wsStreak),'hud-pill hud-combo'+(wsStreak>=2?' hot':''),hud);
     const bar=el('div','','bar',hud);
     const barFill=el('i','','',bar);
@@ -1444,7 +1487,9 @@ function scramblePlay(){
 
     const stage=el('div','','ws-stage',s);
     const hintBox=el('div','','ws-hint-card',stage);
-    el('p','Word '+(wsIdx+1)+' of '+wsDeck.length,'ws-word-num',hintBox);
+    const hintTop=el('div','','ws-hint-top',hintBox);
+    el('p','Word '+(wsIdx+1)+' of '+wsDeck.length,'ws-word-num',hintTop);
+    el('span',label+' · +'+base,'ws-diff '+cls,hintTop);
     el('p',hint,'ws-hint',hintBox);
 
     const slotsWrap=el('div','','ws-slots',stage);
@@ -1457,8 +1502,8 @@ function scramblePlay(){
 
     let tiles=scrambleLetters(word).map((ch,i)=>({id:i,ch,used:false}));
     let placed=[];
-    let left=20,locked=false,ended=false;
-    const total=20;
+    let left=sec,locked=false,ended=false;
+    const total=sec;
 
     function finishWord(solved,reason){
       if(ended)return;
@@ -1474,7 +1519,7 @@ function scramblePlay(){
         wsStreak++;
         const mult=comboMult(wsStreak);
         const speedBonus=Math.floor(left/2);
-        const pts=15*mult+speedBonus;
+        const pts=base*mult+speedBonus;
         wsScore=Math.min(MAX_SCORE,wsScore+pts);
         updateComboUI(comboEl,wsStreak);
         scoreEl.textContent='Score '+wsScore;
