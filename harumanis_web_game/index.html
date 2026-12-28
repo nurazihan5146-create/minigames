@@ -1329,23 +1329,6 @@ function getRank(pts){
   return 'Seedling';
 }
 
-let leaderScore=null,leaderName=null;
-function renderLeaderNote(parent,pts){
-  const p=el('p','','leader-note',parent);
-  if(leaderScore===null){
-    p.textContent=pts>0?'You can set the first #1 score!':'No leader yet. Set the first #1 score!';
-    return p;
-  }
-  if(pts>leaderScore){
-    p.classList.add('beaten');
-    p.textContent='New #1! You beat '+leaderName+' ('+leaderScore+' pts)!';
-  }else{
-    const need=Math.floor(leaderScore-pts)+1;
-    p.textContent='Need '+need+' more pt'+(need===1?'':'s')+' to beat #1 ('+leaderScore+' pts)';
-  }
-  return p;
-}
-
 const MAX_SCORE=500;
 function addScore(delta){
   score=Math.max(0,Math.min(MAX_SCORE,score+delta));
@@ -1353,35 +1336,6 @@ function addScore(delta){
 }
 function comboMult(streak){
   return streak>=3?3:streak>=2?2:1;
-}
-
-async function board(parent,onLeader){
-  const box=el('div','Loading leaderboard…','card',parent);
-  try{
-    const r=await fetch('/api/scores');
-    if(!r.ok)throw 0;
-    const rows=await r.json();
-    if(rows.length){
-      leaderScore=Number(rows[0].score);
-      leaderName=rows[0].name;
-    }else{
-      leaderScore=null;
-      leaderName=null;
-    }
-    if(onLeader)onLeader();
-    box.textContent='';
-    el('b','🏆 Top 10','board-title',box);
-    const t=el('table','','',box);
-    rows.forEach((x,i)=>{
-      const tr=el('tr','','',t);
-      el('td',i+1,'',tr);
-      el('td',x.name,'',tr);
-      el('td',x.score+' pts','',tr);
-    });
-    if(!rows.length)el('p','No scores yet. Be the first!','',box);
-  }catch(e){
-    box.textContent='Leaderboard could not load.';
-  }
 }
 
 const TOTAL_ROUNDS=10;
@@ -1562,14 +1516,6 @@ function scrambleHome(){
   topTitle.textContent='Harumanis Word Scramble';
   renderGameNav(s,'scramble');
   el('h1','Harumanis Word Scramble','',s);
-  const leaderSlot=el('div','','',s);
-  const updateHomeLeader=()=>{
-    leaderSlot.innerHTML='';
-    if(leaderScore!==null){
-      el('p','Beat #1: '+leaderName+' ('+leaderScore+' pts) to take first place!','leader-note',leaderSlot);
-    }
-  };
-  updateHomeLeader();
 
   const card=el('div','','card',s);
   const ul=el('ul','','rules-list',card);
@@ -1587,7 +1533,6 @@ function scrambleHome(){
     SFX.unlock();
     startScrambleGame();
   },'',s);
-  board(s,updateHomeLeader);
 }
 
 function scrambleLetters(word){
@@ -1859,28 +1804,7 @@ function scrambleFinish(wsScore,wsSolved){
   el('div','Rank: '+getRank(wsScore),'rank-badge',meta);
   el('p','Solved '+wsSolved+' of 10 words','tree-sub',meta);
 
-  renderLeaderNote(s,wsScore);
-
-  const lbl=el('label','Your nickname','field-label',s);
-  lbl.htmlFor='ws-nickname';
-  const inp=el('input','','',s);
-  inp.id='ws-nickname';
-  inp.placeholder='Your nickname';
-  inp.maxLength=12;
-  inp.autocomplete='nickname';
-  btn('Save my score',async e=>{
-    e.target.disabled=true;
-    e.target.textContent='Saving…';
-    try{
-      const r=await fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:inp.value.trim()||'Player',score:wsScore})});
-      if(!r.ok)throw 0;
-      scrambleHome();
-    }catch(x){
-      e.target.disabled=false;
-      e.target.textContent='Not saved. Try again';
-    }
-  },'',s);
-  btn('Play Word Scramble Again',()=>{SFX.unlock();startScrambleGame()},'alt',s);
+  btn('Play Word Scramble Again',()=>{SFX.unlock();startScrambleGame()},'',s);
   btn('Back to Pest Attack',home,'alt',s);
 }
 
@@ -1890,14 +1814,6 @@ function home(){
   topTitle.textContent='Harumanis Pest Attack';
   renderGameNav(s,'pest');
   el('h1','Harumanis Pest Attack','',s);
-  const leaderSlot=el('div','','',s);
-  const updateHomeLeader=()=>{
-    leaderSlot.innerHTML='';
-    if(leaderScore!==null){
-      el('p','Beat #1: '+leaderName+' ('+leaderScore+' pts) to take first place!','leader-note',leaderSlot);
-    }
-  };
-  updateHomeLeader();
 
   const card=el('div','','card',s);
   const ul=el('ul','','rules-list',card);
@@ -1918,7 +1834,6 @@ function home(){
     SFX.unlock();
     startPestGame();
   },'',s);
-  board(s,updateHomeLeader);
 }
 
 function ask(){
@@ -1930,7 +1845,6 @@ function ask(){
   const headRow=el('div','','ws-hint-top',s);
   el('h1','Round '+n+' of '+TOTAL_ROUNDS+' · Score '+score,'meta',headRow);
   el('span',item.label+' · +'+item.pts,'ws-diff '+item.cls,headRow);
-  renderLeaderNote(s,score);
   renderTreeStrip(s,false);
   el('div',item.q,'card order',s);
   const readyAt=performance.now()+450;
@@ -1942,7 +1856,6 @@ function ask(){
     const rHead=el('div','','ws-hint-top',res);
     el('h1','Round '+n+' of '+TOTAL_ROUNDS+' · Score '+score,'meta',rHead);
     el('span',item.label+' · +'+item.pts,'ws-diff '+item.cls,rHead);
-    renderLeaderNote(res,score);
     renderTreeStrip(res,ok);
     el('div',ok?'✅ Correct! +'+item.pts+' pts':'❌ It was: '+item.right,'card order '+(ok?'result-ok':'result-bad'),res);
     el('div','💡 '+item.fact,'card fact-card',res);
@@ -2592,28 +2505,8 @@ function finish(){
   el('div','Rank: '+getRank(score),'rank-badge',meta);
   el('p',TREE_LABELS[st]+' ('+correctCount+'/'+TOTAL_ROUNDS+')','tree-sub',meta);
 
-  renderLeaderNote(s,score);
-
-  const lbl=el('label','Your nickname','field-label',s);
-  lbl.htmlFor='nickname';
-  const inp=el('input','','',s);
-  inp.id='nickname';
-  inp.placeholder='Your nickname';
-  inp.maxLength=12;
-  inp.autocomplete='nickname';
-  btn('Save my score',async e=>{
-    e.target.disabled=true;
-    e.target.textContent='Saving…';
-    try{
-      const r=await fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:inp.value.trim()||'Player',score})});
-      if(!r.ok)throw 0;
-      home();
-    }catch(x){
-      e.target.disabled=false;
-      e.target.textContent='Not saved. Try again';
-    }
-  },'',s);
-  btn('Skip',home,'alt',s);
+  btn('Play Again',()=>{SFX.unlock();startPestGame()},'',s);
+  btn('Back to Menu',home,'alt',s);
 }
 
 home();
