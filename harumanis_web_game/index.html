@@ -1364,23 +1364,47 @@ async function board(parent,onLeader){
   }
 }
 
-const Q=[["What fruit is Harumanis?","Mango","Banana","Guava"],
-["What is the name of the nursery in our project?","Bakri Nursery","Bakar Nursery","Bukit Nursery"],
-["What does Bakri Nursery mainly sell?","Fruit saplings","Furniture","Cars"],
-["Which of these fruit saplings does the nursery sell?","Durian","Apple","Grape"],
-["Who runs Bakri Nursery?","A family","A bank","A school"],
-["How are records kept before using our system?","Handwritten book","Robot","Television"],
-["What is our project about?","Going digital","Building a house","Selling phones"],
-["What is hard to track with a paper book?","Sales and stock","The weather","The time"],
-["What can our system do with totals?","Calculate them automatically","Hide them","Delete them daily"],
-["What can our system help manage?","Stock","Traffic","Homework"],
-["Which of these is in the Bakri Nursery system?","Point of sale (POS)","Movie streaming","Food delivery"],
-["Which device can be used for quick access to the system?","Smartphone","Radio","Calculator"],
-["What is the capital cost of our preferred choice?","RM0","RM1,500","RM10,000"],
-["Which season should the system be ready for?","Harumanis season","Snow season","Football season"],
-["The title says: Growing Beyond…","Paper","Plastic","Pots"]];
+const Q=[
+["Where is Bakri Nursery located?","Arau, Perlis","Alor Setar, Kedah","Ipoh, Perak"],
+["What is the title of our poster?","Growing Beyond Paper","Growing Beyond Pots","Growing Beyond Soil"],
+["Who owns Bakri Nursery?","Encik Abdul Rauf and Encik Bakri","A local school","A city bank"],
+["Which three fruit saplings are the nursery’s main products?","Harumanis, rambutan and durian","Apple, grape and pear","Banana, papaya and kiwi"],
+["How many students are in Group 7 (A) on the poster?","5 students","3 students","8 students"],
+["How did Bakri Nursery keep records before our system?","Manual handwritten record book","Cloud ERP software","Voice recordings"],
+["In Section 3 (Fishbone), what are the 4 problem categories?","People, Process, Technology, Costing","Weather, Soil, Water, Light","Sales, Marketing, HR, Legal"],
+["Under Costing in Section 3, how were prices mainly set?","Mainly following the market","Fixed by the government","Random daily discounts"],
+["What is the capital cost under Decision Criteria (Section 4)?","RM 0","RM 1,500","RM 5,000"],
+["Which peak season should the system be scalable for?","Harumanis season","Monsoon season","Winter season"],
+["In Section 5, what is Option 2?","Spreadsheet-based system","Improve manual records","Custom-developed system"],
+["Which option is the Preferred Choice in Section 5?","Option 3: Custom-developed system","Option 1: Improve manual records","Option 2: Spreadsheet-based system"],
+["What is the impact rating of Option 1 (Improve Manual Records)?","Low","High","Medium"],
+["When was Phase 1 (Demo & Owner Acceptance) completed?","18 Dec 2026","1 Jan 2026","15 Mar 2027"],
+["In Phase 2, what quick tool is set up on smartphones?","Quick access shortcuts","Bluetooth printers","GPS trackers"],
+["How long does the Phase 3 Parallel Run last?","4 weeks","2 days","6 months"],
+["When does Phase 4 (Full Go Live & ESG Integration) begin?","March 2027 onwards","December 2026","July 2028"],
+["In Phase 4 ESG, which sales program is tracked under (S)?","Agro Madani sales","Export cargo sales","School canteen sales"]
+];
 
-const FACT=["Harumanis is a well-known mango from Perlis.", "Our project is with Bakri Nursery.", "Bakri Nursery mainly sells fruit saplings.", "Harumanis, rambutan and durian are key saplings.", "The nursery is a family-run business.", "Records are written by hand in a book.", "We help the nursery move from paper to digital.", "Paper books make tracking slow.", "Our system adds up totals automatically.", "Our system helps keep track of stock.", "POS records sales at the counter.", "A phone shortcut gives quick access.", "Our preferred choice has RM0 capital cost.", "Demand rises in the Harumanis season.", "Our title is Growing Beyond Paper."];
+const FACT=[
+"Check the poster header: Group 7 (A), Bakri Nursery, Arau, Perlis.",
+"Our poster title is Growing Beyond Paper: Digitalizing Bakri Nursery.",
+"Section 1 shows Bakri Nursery is a family business owned by Encik Abdul Rauf and Encik Bakri.",
+"Section 1 lists Harumanis, rambutan and durian as the nursery’s main fruit saplings.",
+"Group 7 (A) from UUM has 5 members shown right below the title.",
+"Section 2 highlights their reliance on a manual handwritten record book.",
+"Section 3 groups root causes into People, Process, Technology and Costing.",
+"Section 3 notes prices mainly follow the market without full unit costs.",
+"Section 4 lists Cost Effectiveness with RM 0 capital cost.",
+"Section 4 Scalability ensures the system is ready for peak season of Harumanis.",
+"Option 2 uses Excel or Google Sheets with Medium impact (Moderately Effective).",
+"Option 3 achieves High impact at Low cost and is our Preferred Choice.",
+"Section 5 rates Option 1 as Low impact and Less Effective.",
+"Phase 1 Demo & Owner Acceptance took place on 18 Dec 2026.",
+"Phase 2 sets up quick access shortcuts on smartphones and clear family roles.",
+"Phase 3 (Jan to Feb 2027) runs the digital system alongside the paper book for 4 weeks.",
+"Phase 4 begins March 2027 onwards with full cutover to the digital ledger.",
+"Phase 4 tracks Agro Madani sales (S) and SSM financial compliance (G)."
+];
 
 let deck,n,score,timer,correctCount=0,goldenSpawnedTotal=0;
 const mix=a=>[...a].sort(()=>Math.random()-.5);
@@ -1389,34 +1413,34 @@ const WORDS_BY_LEVEL={
   easy:{
     label:'Easy',cls:'ws-diff-easy',base:15,sec:16,
     list:[
-      ['MANGO','Sweet golden fruit of Perlis'],
-      ['BAKRI','Name of our family nursery'],
-      ['STOCK','Items tracked by our nursery system'],
-      ['PAPER','Old record book replaced by digital'],
-      ['BLOOM','Flower that opens before fruit grows'],
-      ['ROOTS','Underground part that drinks water']
+      ['ARAU','Town in Perlis where Bakri Nursery is located (poster header)'],
+      ['BAKRI','Name of the family nursery on our poster'],
+      ['PAPER','Poster title: Growing Beyond ____'],
+      ['STOCK','Hard to track along with sales and costs (Section 3)'],
+      ['SALES','Tracked alongside inventory and expenses (Section 5)'],
+      ['EXCEL','Spreadsheet tool listed under Option 2 (Section 5)']
     ]
   },
   medium:{
     label:'Medium',cls:'ws-diff-medium',base:25,sec:17,
     list:[
-      ['PERLIS','Malaysian state famous for Harumanis'],
-      ['DURIAN','Spiky king of fruits sapling'],
-      ['POLLEN','Yellow flower dust carried by bees'],
-      ['SPROUT','First baby shoot growing from a seed'],
-      ['NECTAR','Sweet flower juice that bees collect'],
-      ['SEASON','Time of year Harumanis demand rises']
+      ['PERLIS','State shown in the poster header and nursery logo'],
+      ['DURIAN','One of the 3 main fruit saplings (Section 1)'],
+      ['MANUAL','Type of handwritten record book in Section 2'],
+      ['PEOPLE','Top-left category in the Section 3 Fishbone diagram'],
+      ['MADANI','Phase 4 tracks Agro ____ sales under ESG (S)'],
+      ['LEDGER','Phase 4 does a full cutover to the digital ____']
     ]
   },
   hard:{
     label:'Hard',cls:'ws-diff-hard',base:40,sec:18,
     list:[
-      ['ORCHARD','Farm where mango and fruit trees grow'],
-      ['COMPOST','Dry leaves turned into plant food'],
-      ['SAPLING','Young fruit tree sold at Bakri Nursery'],
-      ['HARVEST','Picking ripe mangoes from the trees'],
-      ['DIGITAL','Modern phone system replacing paper books'],
-      ['NURSERY','Place where fruit saplings are grown and sold']
+      ['SAPLING','Main product type sold by Bakri Nursery (Section 1)'],
+      ['PROCESS','Top-right category in the Section 3 Fishbone diagram'],
+      ['COSTING','Bottom-right category in the Section 3 Fishbone diagram'],
+      ['PRIVACY','Phase 1 uses estimated figures to respect ____'],
+      ['DIGITAL','Moving Bakri Nursery from paper to ____'],
+      ['NURSERY','Type of family business owned by Encik Bakri']
     ]
   }
 };
