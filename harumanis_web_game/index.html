@@ -1512,6 +1512,14 @@ function scrambleHome(){
   topTitle.textContent='Harumanis Word Scramble';
   renderGameNav(s,'scramble');
   el('h1','Harumanis Word Scramble','',s);
+  const leaderSlot=el('div','','',s);
+  const updateHomeLeader=()=>{
+    leaderSlot.innerHTML='';
+    if(leaderScore!==null){
+      el('p','Beat #1: '+leaderName+' ('+leaderScore+' pts) to take first place!','leader-note',leaderSlot);
+    }
+  };
+  updateHomeLeader();
 
   const card=el('div','','card',s);
   const ul=el('ul','','rules-list',card);
@@ -1530,6 +1538,7 @@ function scrambleHome(){
     SFX.readyTick(true);
     scramblePlay();
   },'',s);
+  board(s,updateHomeLeader);
 }
 
 function scrambleLetters(word){
@@ -1572,6 +1581,7 @@ function scramblePlay(){
     const scoreEl=el('span','Score '+wsScore,'hud-pill hud-score',hud);
 
     const stage=el('div','','ws-stage',s);
+    stage.addEventListener('touchend',e=>{if(!e.target.closest('button'))e.preventDefault()},{passive:false});
     const hintBox=el('div','','ws-hint-card',stage);
     const hintTop=el('div','','ws-hint-top',hintBox);
     el('p','Word '+(wsIdx+1)+' of '+wsDeck.length,'ws-word-num',hintTop);
@@ -1634,8 +1644,11 @@ function scramblePlay(){
         });
         actionsWrap.innerHTML='';
         actionsWrap.style.gridTemplateColumns='1fr';
-        const nb=btn(wsIdx<wsDeck.length?'Next word':'See results',nextWord,'',actionsWrap);
-        nb.focus();
+        const label=wsIdx<wsDeck.length?'Next word':'See results';
+        const nb=btn('Wait…',nextWord,'',actionsWrap);
+        nb.disabled=true;
+        const nt=setTimeout(()=>{nb.textContent=label;nb.disabled=false;nb.focus()},450);
+        onCleanup(()=>clearTimeout(nt));
       }
     }
 
@@ -1783,6 +1796,8 @@ function scramblePlay(){
 function scrambleFinish(wsScore,wsSolved){
   const s=setScreen(false);
   setSessionControls(null);
+  s.classList.add('finish-wrap');
+  wsScore=Math.min(MAX_SCORE,Math.max(0,wsScore));
   topTitle.textContent='Harumanis Word Scramble';
   renderGameNav(s,'scramble');
   SFX.gameover(wsScore);
@@ -1795,7 +1810,28 @@ function scrambleFinish(wsScore,wsSolved){
   el('div','Rank: '+getRank(wsScore),'rank-badge',meta);
   el('p','Solved '+wsSolved+' of 10 words','tree-sub',meta);
 
-  btn('Play Word Scramble Again',()=>{SFX.unlock();scramblePlay()},'',s);
+  renderLeaderNote(s,wsScore);
+
+  const lbl=el('label','Your nickname','field-label',s);
+  lbl.htmlFor='ws-nickname';
+  const inp=el('input','','',s);
+  inp.id='ws-nickname';
+  inp.placeholder='Your nickname';
+  inp.maxLength=12;
+  inp.autocomplete='nickname';
+  btn('Save my score',async e=>{
+    e.target.disabled=true;
+    e.target.textContent='Saving…';
+    try{
+      const r=await fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:inp.value.trim()||'Player',score:wsScore})});
+      if(!r.ok)throw 0;
+      scrambleHome();
+    }catch(x){
+      e.target.disabled=false;
+      e.target.textContent='Not saved. Try again';
+    }
+  },'',s);
+  btn('Play Word Scramble Again',()=>{SFX.unlock();SFX.readyTick(true);scramblePlay()},'alt',s);
   btn('Back to Pest Attack',home,'alt',s);
 }
 
