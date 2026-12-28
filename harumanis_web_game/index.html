@@ -645,6 +645,18 @@ input{
   padding:1rem;
 }
 .ready-backdrop{background:var(--scrim)}
+.ready-card{
+  flex:1 1 auto;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  gap:.4rem;
+  padding:1.4rem 1.1rem;
+  margin:.4rem 0;
+}
+.ready-card svg{display:block;margin-bottom:.15rem}
 .ready-title{
   font:800 clamp(1.3rem,5.4vw,1.75rem)/1.15 Georgia,serif;
   color:var(--g);
@@ -1473,12 +1485,7 @@ function setSessionControls(mode){
     leaveBtn.setAttribute('aria-label','Leave Pest Attack');
     restartBtn.onclick=()=>{
       SFX.unlock();
-      deck=buildQuizDeck();
-      n=0;
-      score=0;
-      correctCount=0;
-      goldenSpawnedTotal=0;
-      ask();
+      startPestGame();
     };
     leaveBtn.onclick=()=>home();
   }else if(mode==='scramble'){
@@ -1486,10 +1493,53 @@ function setSessionControls(mode){
     leaveBtn.setAttribute('aria-label','Leave Word Scramble');
     restartBtn.onclick=()=>{
       SFX.unlock();
-      scramblePlay();
+      startScrambleGame();
     };
     leaveBtn.onclick=()=>scrambleHome();
   }
+}
+
+function showGetReady(title,subtitle,mode,onGo){
+  const s=setScreen(true);
+  setSessionControls(mode);
+  el('h1',title,'sr-only',s);
+  const card=el('div','','card ready-card',s);
+  const art=el('div','','',card);
+  art.innerHTML=treeSVG(0,82,66);
+  el('div',title,'ready-title',card);
+  el('div',subtitle,'ready-hint',card);
+  const numSlot=el('div','','',card);
+  let cancelled=false;
+  onCleanup(()=>{cancelled=true});
+  function tick(step){
+    if(cancelled)return;
+    numSlot.innerHTML='';
+    if(step>0){
+      el('div',String(step),'ready-num',numSlot);
+      SFX.readyTick(false);
+      const tid=setTimeout(()=>tick(step-1),560);
+      onCleanup(()=>clearTimeout(tid));
+    }else{
+      el('div','Go!','ready-num',numSlot);
+      SFX.readyTick(true);
+      const tid=setTimeout(()=>{if(!cancelled)onGo()},240);
+      onCleanup(()=>clearTimeout(tid));
+    }
+  }
+  tick(3);
+}
+
+function startPestGame(){
+  deck=buildQuizDeck();
+  n=0;
+  score=0;
+  correctCount=0;
+  goldenSpawnedTotal=0;
+  showGetReady('Get ready!','10 poster questions · Easy to Hard','pest',ask);
+}
+
+function startScrambleGame(){
+  showGetReady('Get ready!','10 poster words · Easy to Hard','scramble',scramblePlay);
 }
 
 function renderGameNav(parent,active){
@@ -1535,8 +1585,7 @@ function scrambleHome(){
 
   btn('Start Word Scramble',()=>{
     SFX.unlock();
-    SFX.readyTick(true);
-    scramblePlay();
+    startScrambleGame();
   },'',s);
   board(s,updateHomeLeader);
 }
@@ -1831,7 +1880,7 @@ function scrambleFinish(wsScore,wsSolved){
       e.target.textContent='Not saved. Try again';
     }
   },'',s);
-  btn('Play Word Scramble Again',()=>{SFX.unlock();SFX.readyTick(true);scramblePlay()},'alt',s);
+  btn('Play Word Scramble Again',()=>{SFX.unlock();startScrambleGame()},'alt',s);
   btn('Back to Pest Attack',home,'alt',s);
 }
 
@@ -1867,13 +1916,7 @@ function home(){
 
   btn('Start Pest Attack',()=>{
     SFX.unlock();
-    SFX.readyTick(true);
-    deck=buildQuizDeck();
-    n=0;
-    score=0;
-    correctCount=0;
-    goldenSpawnedTotal=0;
-    ask();
+    startPestGame();
   },'',s);
   board(s,updateHomeLeader);
 }
