@@ -1743,7 +1743,9 @@ function ask(){
   renderLeaderNote(s,score);
   renderTreeStrip(s,false);
   el('div',q,'card order',s);
+  const readyAt=performance.now()+450;
   mix([right,...wrong]).forEach(a=>btn(a,()=>{
+    if(performance.now()<readyAt)return;
     const ok=a===right;
     if(ok){correctCount=Math.min(6,correctCount+1);SFX.correct()}else SFX.wrong();
     const res=setScreen(false);
@@ -1880,7 +1882,9 @@ function match(){
           const box=el('div','','match-done-box',done);
           el('p',timeBonus>0?'All matched! +'+timeBonus+' time bonus':'All matched!','',box);
           const cont=btn('Continue',next,'',box);
-          cont.focus();
+          cont.disabled=true;
+          const ct=setTimeout(()=>{cont.disabled=false;cont.focus()},450);
+          onCleanup(()=>clearTimeout(ct));
         }
       }else{
         lock=true;
@@ -1927,7 +1931,21 @@ function match(){
         showCountdownNum(countOverlay,left);
         SFX.beep(left===1?1040:880);
       }
-      if(left<=0)next();
+      if(left<=0){
+        lock=true;
+        clearInterval(timer);
+        timerEl.classList.remove('danger');
+        bar.classList.remove('danger');
+        countOverlay.innerHTML='';
+        const done=el('div','','match-done',stage);
+        const box=el('div','','match-done-box',done);
+        el('p','Time’s up! Score '+score,'',box);
+        const label=n<6?'Next question':'See my score';
+        const cont=btn('Wait…',next,'',box);
+        cont.disabled=true;
+        const ct=setTimeout(()=>{cont.textContent=label;cont.disabled=false;cont.focus()},700);
+        onCleanup(()=>clearTimeout(ct));
+      }
     },1000);
   },2000);
   onCleanup(()=>{clearTimeout(peekT1);clearTimeout(peekT2)});
@@ -1978,6 +1996,7 @@ function attack(){
 
   function startWave(){
     if(stopped)return;
+    const waveStartScore=score;
     const duration=waveSec*1000;
     const spawnEvery=450;
     const baseSpeed=(5+n)*20;
@@ -2266,7 +2285,24 @@ function attack(){
 
       if(elapsed>=duration){
         stopped=true;
-        ask();
+        cancelAnimationFrame(rafId);
+        live.forEach(p=>{p.gone=true;p.remove()});
+        live=[];
+        if(bossObj){bossObj.gone=true;bossObj.el.remove();bossObj=null}
+        if(slowTag){slowTag.remove();slowTag=null}
+        f.classList.remove('slow-active');
+        timerEl.classList.remove('danger');
+        bar.classList.remove('danger');
+        countOverlay.innerHTML='';
+        const delta=score-waveStartScore;
+        const done=el('div','','match-done',f);
+        const box=el('div','','match-done-box',done);
+        el('p','Time’s up! '+(delta>0?'+'+delta+' pts':'Score '+score),'',box);
+        const label=n<6?'Next question':'See my score';
+        const cont=btn('Wait…',ask,'',box);
+        cont.disabled=true;
+        const ct=setTimeout(()=>{cont.textContent=label;cont.disabled=false;cont.focus()},700);
+        onCleanup(()=>clearTimeout(ct));
         return;
       }
       rafId=requestAnimationFrame(frame);
