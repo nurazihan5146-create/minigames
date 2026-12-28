@@ -1574,13 +1574,14 @@ function scramblePlay(){
       SFX.readyTick(false);
       renderBoard();
     },'alt',actionsWrap);
-    btn('Clear',()=>{
+    const clearBtn=btn('Clear',()=>{
       if(locked||ended||!placed.length)return;
-      tiles.forEach(x=>{x.used=false});
-      placed=[];
+      const lastTile=placed.pop();
+      lastTile.used=false;
       SFX.readyTick(false);
       renderBoard();
     },'alt',actionsWrap);
+    clearBtn.setAttribute('aria-label','Clear last letter');
     btn('Skip',()=>{
       if(ended)return;
       finishWord(false,'Skipped.');
