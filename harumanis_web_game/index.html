@@ -833,8 +833,158 @@ input{
   #g{gap:6px}
 }
 
+/* Game switcher nav */
+.game-nav{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:6px;
+  margin:.1rem 0 .5rem;
+}
+.game-tab{
+  width:100%;
+  min-height:44px;
+  margin:0;
+  padding:.42rem .3rem;
+  border-radius:12px;
+  border:2px solid var(--g);
+  background:var(--card);
+  color:var(--ink);
+  font:800 .8rem/1.12 system-ui,-apple-system,sans-serif;
+  text-align:center;
+  text-decoration:none;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  transition:background-color .14s ease,color .14s ease,transform .1s ease;
+}
+.game-tab:hover{background:var(--leaf);color:var(--ink)}
+.game-tab:active{transform:scale(.97)}
+.game-tab.active{
+  background:var(--g);
+  color:var(--on);
+  border-color:var(--g);
+}
+.game-tab.active:hover{background:var(--g-hover);color:var(--on)}
+.game-tab:focus-visible{outline:4px solid var(--mango);outline-offset:2px}
+
+/* Word Scramble */
+.ws-stage{
+  position:relative;
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:.5rem;
+}
+.ws-hint-card{
+  background:var(--card);
+  border:3px solid var(--g);
+  border-left:8px solid var(--mango);
+  border-radius:16px;
+  padding:.75rem .9rem;
+}
+.ws-word-num{
+  font:700 .82rem/1.2 system-ui,-apple-system,sans-serif;
+  color:var(--muted);
+  margin:0 0 .2rem;
+}
+.ws-hint{
+  font-size:clamp(1.05rem,4.2vw,1.25rem);
+  font-weight:700;
+  margin:0;
+}
+.ws-slots{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:5px;
+  min-height:54px;
+  padding:4px 0;
+}
+.ws-slots.wrong{animation:cardShake .36s cubic-bezier(.36,.07,.19,.97)}
+.ws-slot{
+  flex:0 1 44px;
+  min-width:34px;
+  height:48px;
+  min-height:48px;
+  margin:0;
+  padding:0;
+  border-radius:10px;
+  border:2px dashed var(--g);
+  background:var(--card);
+  color:var(--ink);
+  font:800 1.25rem/1 system-ui,-apple-system,sans-serif;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.ws-slot.filled{
+  border-style:solid;
+  background:var(--gold-soft);
+  border-color:var(--mango);
+  color:var(--ink);
+}
+.ws-slot.ok{
+  border-style:solid;
+  border-color:var(--ok);
+  background:var(--ok-bg);
+  color:var(--ok);
+}
+.ws-slot.bad{
+  border-style:solid;
+  border-color:var(--danger);
+  background:var(--danger-bg);
+  color:var(--danger);
+}
+.ws-slot:hover:not(:disabled){background:var(--gold-bg);color:var(--gold-ink)}
+.ws-bank{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px;
+  padding:4px 0;
+}
+.ws-tile{
+  width:auto;
+  min-width:48px;
+  height:48px;
+  min-height:48px;
+  margin:0;
+  padding:0 12px;
+  border-radius:12px;
+  border:2px solid var(--g);
+  background:var(--g);
+  color:var(--on);
+  font:800 1.2rem/1 system-ui,-apple-system,sans-serif;
+}
+.ws-tile.used{
+  opacity:.22;
+  background:var(--leaf);
+  color:var(--ink);
+}
+.ws-actions{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+}
+.ws-actions button{
+  margin:0;
+  min-height:44px;
+  padding:.5rem .4rem;
+  font:700 .88rem/1 system-ui,-apple-system,sans-serif;
+}
+.ws-status{
+  min-height:30px;
+  text-align:center;
+  font:800 .95rem/1.25 system-ui,-apple-system,sans-serif;
+  color:var(--g);
+}
+.ws-status.bad{color:var(--danger)}
+
 @media (prefers-reduced-motion:reduce){
-  .screen,.pop,.splat,.ready-num,.big-countdown,.hud-timer.danger,.shake-screen,.mcard.wrong,.mcard.matched .mcard-back,.tree-strip.grow svg,.spray-mist{
+  .screen,.pop,.splat,.ready-num,.big-countdown,.hud-timer.danger,.shake-screen,.mcard.wrong,.mcard.matched .mcard-back,.tree-strip.grow svg,.spray-mist,.ws-slots.wrong{
     animation:none !important;
   }
   .mcard-inner{transition:none !important}
@@ -858,6 +1008,7 @@ input{
 <main id="app"></main>
 <script>
 const app=document.getElementById('app');
+const topTitle=document.getElementById('top-title');
 const redFlash=document.getElementById('red-flash');
 const muteBtn=document.getElementById('mute-btn');
 const muteTxt=document.getElementById('mute-txt');
@@ -1136,8 +1287,299 @@ function used(){
   catch(e){return mem}
 }
 
+const WORDS=[
+  ['MANGO','Sweet golden fruit of Perlis'],
+  ['PERLIS','Malaysian state famous for Harumanis'],
+  ['BAKRI','Name of our family nursery'],
+  ['SAPLING','Young fruit tree sold at the nursery'],
+  ['DURIAN','Spiky king of fruits sapling'],
+  ['ORCHARD','Farm where fruit trees grow'],
+  ['STOCK','Items tracked by our digital system'],
+  ['PAPER','Growing Beyond ____ (old record book)'],
+  ['DIGITAL','Modern way Bakri Nursery tracks sales'],
+  ['FLOWER','Bees help pollinate this on the tree'],
+  ['SEASON','Time of year Harumanis demand rises'],
+  ['HARVEST','Picking ripe mangoes from the tree']
+];
+
+function renderGameNav(parent,active){
+  const nav=el('nav','','game-nav',parent);
+  nav.setAttribute('aria-label','Choose a game');
+  const t1=el('button','Pest Attack','game-tab'+(active==='pest'?' active':''),nav);
+  t1.type='button';
+  if(active==='pest')t1.setAttribute('aria-current','page');
+  t1.onclick=()=>{if(active!=='pest')home()};
+
+  const t2=el('button','Word Scramble','game-tab'+(active==='scramble'?' active':''),nav);
+  t2.type='button';
+  if(active==='scramble')t2.setAttribute('aria-current','page');
+  t2.onclick=()=>{if(active!=='scramble')scrambleHome()};
+
+  const t3=el('a','Defenders','game-tab',nav);
+  t3.href='./defenders/';
+}
+
+function scrambleHome(){
+  const s=setScreen(false);
+  topTitle.textContent='Harumanis Word Scramble';
+  renderGameNav(s,'scramble');
+  el('h1','Harumanis Word Scramble','',s);
+
+  const card=el('div','','card',s);
+  const ul=el('ul','','rules-list',card);
+  [
+    ['6 Words:', ' Unscramble Bakri Nursery and Harumanis words using the hint.'],
+    ['Tap Letters:', ' Tap tiles to spell the word, or tap a slot to remove a letter.'],
+    ['Speed & Combo:', ' 20s per word. Streak solves for x2 and x3 plus a time bonus.']
+  ].forEach(([k,v])=>{
+    const li=el('li','','',ul);
+    el('b',k,'',li);
+    li.append(document.createTextNode(v));
+  });
+
+  btn('Start Word Scramble',()=>{
+    SFX.unlock();
+    scramblePlay();
+  },'',s);
+}
+
+function scrambleLetters(word){
+  const arr=word.split('');
+  let out=arr.slice();
+  for(let tries=0;tries<10;tries++){
+    out=mix(arr);
+    if(out.join('')!==word)break;
+  }
+  if(out.join('')===word&&out.length>1){
+    const tmp=out[0];out[0]=out[1];out[1]=tmp;
+  }
+  return out;
+}
+
+function scramblePlay(){
+  const wsDeck=mix(WORDS).slice(0,6);
+  let wsIdx=0,wsScore=0,wsSolved=0,wsStreak=0;
+
+  function nextWord(){
+    if(wsIdx>=wsDeck.length)return scrambleFinish(wsScore,wsSolved);
+    const [word,hint]=wsDeck[wsIdx];
+    const s=setScreen(true);
+    topTitle.textContent='Harumanis Word Scramble';
+    el('h1','Word Scramble','sr-only',s);
+
+    const hud=el('div','','hud',s);
+    const timerEl=el('span','20s','hud-pill hud-timer',hud);
+    const comboEl=el('span','x'+comboMult(wsStreak),'hud-pill hud-combo'+(wsStreak>=2?' hot':''),hud);
+    const bar=el('div','','bar',hud);
+    const barFill=el('i','','',bar);
+    const scoreEl=el('span','Score '+wsScore,'hud-pill hud-score',hud);
+
+    const stage=el('div','','ws-stage',s);
+    const hintBox=el('div','','ws-hint-card',stage);
+    el('p','Word '+(wsIdx+1)+' of '+wsDeck.length,'ws-word-num',hintBox);
+    el('p',hint,'ws-hint',hintBox);
+
+    const slotsWrap=el('div','','ws-slots',stage);
+    const statusEl=el('div','Tap the letters in order','ws-status',stage);
+    statusEl.setAttribute('role','status');
+    const bankWrap=el('div','','ws-bank',stage);
+    const actionsWrap=el('div','','ws-actions',stage);
+    const countOverlay=el('div','','overlay-msg',stage);
+    countOverlay.setAttribute('aria-hidden','true');
+
+    let tiles=scrambleLetters(word).map((ch,i)=>({id:i,ch,used:false}));
+    let placed=[];
+    let left=20,locked=false,ended=false;
+    const total=20;
+
+    function finishWord(solved,reason){
+      if(ended)return;
+      ended=true;
+      locked=true;
+      clearInterval(timer);
+      timerEl.classList.remove('danger');
+      bar.classList.remove('danger');
+      countOverlay.innerHTML='';
+      wsIdx++;
+      if(solved){
+        wsSolved++;
+        wsStreak++;
+        const mult=comboMult(wsStreak);
+        const speedBonus=Math.floor(left/2);
+        const pts=15*mult+speedBonus;
+        wsScore=Math.min(MAX_SCORE,wsScore+pts);
+        updateComboUI(comboEl,wsStreak);
+        scoreEl.textContent='Score '+wsScore;
+        scoreEl.classList.remove('bump');
+        void scoreEl.offsetWidth;
+        scoreEl.classList.add('bump');
+        if(mult>=2)SFX.golden();else SFX.correct();
+        statusEl.className='ws-status';
+        statusEl.textContent='Correct! +'+pts+(mult>1?' (x'+mult+')':'');
+        [...slotsWrap.children].forEach(sl=>sl.classList.add('ok'));
+        const tid=setTimeout(nextWord,720);
+        onCleanup(()=>clearTimeout(tid));
+      }else{
+        wsStreak=0;
+        updateComboUI(comboEl,0);
+        SFX.wrong();
+        statusEl.className='ws-status bad';
+        statusEl.textContent=(reason||'Time up!')+' It was: '+word;
+        slotsWrap.innerHTML='';
+        word.split('').forEach(ch=>{
+          const sl=el('button',ch,'ws-slot bad',slotsWrap);
+          sl.type='button';
+          sl.disabled=true;
+        });
+        actionsWrap.innerHTML='';
+        actionsWrap.style.gridTemplateColumns='1fr';
+        const nb=btn(wsIdx<wsDeck.length?'Next word':'See results',nextWord,'',actionsWrap);
+        nb.focus();
+      }
+    }
+
+    function renderBoard(){
+      slotsWrap.innerHTML='';
+      for(let i=0;i<word.length;i++){
+        const tile=placed[i];
+        const sl=el('button',tile?tile.ch:'','ws-slot'+(tile?' filled':''),slotsWrap);
+        sl.type='button';
+        sl.setAttribute('aria-label',tile?'Remove letter '+tile.ch:'Empty letter slot '+(i+1));
+        sl.disabled=!tile||locked;
+        if(tile&&!locked){
+          sl.onclick=()=>{
+            tile.used=false;
+            placed.splice(i,1);
+            SFX.readyTick(false);
+            renderBoard();
+          };
+        }
+      }
+      bankWrap.innerHTML='';
+      tiles.forEach(t=>{
+        const tb=el('button',t.ch,'ws-tile'+(t.used?' used':''),bankWrap);
+        tb.type='button';
+        tb.setAttribute('aria-label','Letter '+t.ch);
+        tb.disabled=t.used||locked;
+        tb.onclick=()=>pickTile(t);
+      });
+    }
+
+    function pickTile(t){
+      if(locked||ended||t.used||placed.length>=word.length)return;
+      t.used=true;
+      placed.push(t);
+      SFX.readyTick(false);
+      renderBoard();
+      if(placed.length===word.length){
+        const guess=placed.map(x=>x.ch).join('');
+        if(guess===word){
+          finishWord(true);
+        }else{
+          locked=true;
+          wsStreak=0;
+          updateComboUI(comboEl,0);
+          SFX.wrong();
+          statusEl.className='ws-status bad';
+          statusEl.textContent='Not quite, try again!';
+          slotsWrap.classList.remove('wrong');
+          void slotsWrap.offsetWidth;
+          slotsWrap.classList.add('wrong');
+          [...slotsWrap.children].forEach(sl=>sl.classList.add('bad'));
+          const tid=setTimeout(()=>{
+            if(ended)return;
+            tiles.forEach(x=>{x.used=false});
+            placed=[];
+            locked=false;
+            statusEl.className='ws-status';
+            statusEl.textContent='Tap the letters in order';
+            renderBoard();
+          },460);
+          onCleanup(()=>clearTimeout(tid));
+        }
+      }
+    }
+
+    btn('Shuffle',()=>{
+      if(locked||ended)return;
+      tiles=mix(tiles);
+      SFX.readyTick(false);
+      renderBoard();
+    },'alt',actionsWrap);
+    btn('Clear',()=>{
+      if(locked||ended||!placed.length)return;
+      tiles.forEach(x=>{x.used=false});
+      placed=[];
+      SFX.readyTick(false);
+      renderBoard();
+    },'alt',actionsWrap);
+    btn('Skip',()=>{
+      if(ended)return;
+      finishWord(false,'Skipped.');
+    },'alt',actionsWrap);
+
+    const onKey=e=>{
+      if(locked||ended)return;
+      if(e.key==='Backspace'&&placed.length){
+        e.preventDefault();
+        const lastTile=placed.pop();
+        lastTile.used=false;
+        renderBoard();
+      }else if(e.key==='Escape'&&placed.length){
+        tiles.forEach(x=>{x.used=false});
+        placed=[];
+        renderBoard();
+      }else if(/^[a-zA-Z]$/.test(e.key)){
+        const ch=e.key.toUpperCase();
+        const found=tiles.find(t=>!t.used&&t.ch===ch);
+        if(found)pickTile(found);
+      }
+    };
+    document.addEventListener('keydown',onKey);
+    onCleanup(()=>document.removeEventListener('keydown',onKey));
+
+    renderBoard();
+
+    timer=setInterval(()=>{
+      if(ended)return;
+      left--;
+      timerEl.textContent=Math.max(0,left)+'s';
+      barFill.style.transform='scaleX('+Math.max(0,left/total)+')';
+      if(left<=5&&left>0){
+        timerEl.classList.add('danger');
+        bar.classList.add('danger');
+        showCountdownNum(countOverlay,left);
+        SFX.beep(left===1?1040:880);
+      }
+      if(left<=0)finishWord(false,'Time up!');
+    },1000);
+  }
+
+  nextWord();
+}
+
+function scrambleFinish(wsScore,wsSolved){
+  const s=setScreen(false);
+  topTitle.textContent='Harumanis Word Scramble';
+  renderGameNav(s,'scramble');
+  SFX.gameover(wsScore);
+  if(wsScore>0)launchConfetti();
+
+  const hero=el('div','','finish-hero',s);
+  hero.innerHTML=treeSVG(wsSolved,96,78);
+  const meta=el('div','','',hero);
+  el('h1','You scored '+wsScore+' points!','finish-score',meta);
+  el('div','Rank: '+getRank(wsScore),'rank-badge',meta);
+  el('p','Solved '+wsSolved+' of 6 words','tree-sub',meta);
+
+  btn('Play Word Scramble Again',()=>{SFX.unlock();scramblePlay()},'',s);
+  btn('Back to Pest Attack',home,'alt',s);
+}
+
 function home(){
   const s=setScreen(false);
+  topTitle.textContent='Harumanis Pest Attack';
+  renderGameNav(s,'pest');
   el('h1','Harumanis Pest Attack','',s);
   const leaderSlot=el('div','','',s);
   const updateHomeLeader=()=>{
