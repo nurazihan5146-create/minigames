@@ -1088,10 +1088,11 @@ function btn(t,f,c,p=app){
   return b;
 }
 
-/* Web Audio synthesizer - starts only after player taps Start */
+/* Web Audio synthesizer - starts only after player taps Start (iOS silent-switch & resume safe) */
 const SFX=(()=>{
-  let ctx=null,muted=false,unlocked=false;
+  let ctx=null,muted=false,unlocked=false,silentEl=null;
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  const SILENT_WAV='data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
   function updateMuteUI(){
     muteBtn.setAttribute('aria-pressed',String(muted));
     muteBtn.setAttribute('aria-label',muted?'Unmute sound':'Mute sound');
@@ -1100,30 +1101,58 @@ const SFX=(()=>{
       ?'<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="22" y1="9" x2="16" y2="15"></line><line x1="16" y1="9" x2="22" y2="15"></line>'
       :'<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"></path>';
   }
+  function primeIOS(){
+    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+    try{
+      if(!silentEl){
+        silentEl=new Audio(SILENT_WAV);
+        silentEl.setAttribute('playsinline','');
+        silentEl.volume=0.01;
+      }
+      const p=silentEl.play();
+      if(p&&p.catch)p.catch(()=>{});
+    }catch(e){}
+    if(ctx){
+      try{
+        const b=ctx.createBuffer(1,1,22050);
+        const s=ctx.createBufferSource();
+        s.buffer=b;
+        s.connect(ctx.destination);
+        s.start(0);
+      }catch(e){}
+    }
+  }
   function unlock(){
     unlocked=true;
     if(!AudioCtx)return;
     try{
       if(!ctx)ctx=new AudioCtx();
-      if(ctx.state==='suspended')ctx.resume();
+      if(ctx.state!=='running'){
+        const p=ctx.resume();
+        if(p&&p.catch)p.catch(()=>{});
+      }
+      primeIOS();
     }catch(e){}
   }
-  function ready(){
-    if(muted||!unlocked||!ctx)return false;
-    if(ctx.state==='suspended'){try{ctx.resume()}catch(e){}}
-    return true;
-  }
-  function tone(freq,dur,type,gainVal,delay=0,endFreq=null){
-    if(!ready())return;
+  ['touchstart','pointerdown','click'].forEach(ev=>{
+    window.addEventListener(ev,()=>{
+      if(!unlocked||muted||!ctx)return;
+      if(ctx.state!=='running'){
+        try{const p=ctx.resume();if(p&&p.catch)p.catch(()=>{});primeIOS()}catch(e){}
+      }
+    },{passive:true,capture:true});
+  });
+  function playTone(freq,dur,type,gainVal,delay,endFreq){
     try{
       const now=ctx.currentTime+delay;
       const o=ctx.createOscillator();
       const g=ctx.createGain();
+      const vol=Math.min(.38,gainVal*1.6);
       o.type=type;
       o.frequency.setValueAtTime(freq,now);
       if(endFreq)o.frequency.exponentialRampToValueAtTime(Math.max(20,endFreq),now+dur);
       g.gain.setValueAtTime(0.0001,now);
-      g.gain.linearRampToValueAtTime(gainVal,now+0.012);
+      g.gain.linearRampToValueAtTime(vol,now+0.012);
       g.gain.exponentialRampToValueAtTime(0.0001,now+dur);
       o.connect(g);
       g.connect(ctx.destination);
@@ -1131,7 +1160,17 @@ const SFX=(()=>{
       o.stop(now+dur+0.02);
     }catch(e){}
   }
-  muteBtn.onclick=()=>{muted=!muted;updateMuteUI()};
+  function tone(freq,dur,type,gainVal,delay=0,endFreq=null){
+    if(muted||!unlocked||!ctx)return;
+    if(ctx.state!=='running'){
+      try{
+        const p=ctx.resume();
+        if(p&&p.then){p.then(()=>{if(!muted&&ctx&&ctx.state==='running')playTone(freq,dur,type,gainVal,delay,endFreq)}).catch(()=>{});return}
+      }catch(e){return}
+    }
+    playTone(freq,dur,type,gainVal,delay,endFreq);
+  }
+  muteBtn.onclick=()=>{muted=!muted;updateMuteUI();if(!muted&&unlocked)unlock()};
   updateMuteUI();
   return{
     unlock,
@@ -1263,9 +1302,9 @@ function renderTreeStrip(parent,grew=false){
 }
 
 function getRank(pts){
-  if(pts>=240)return 'Harumanis Master';
-  if(pts>=150)return 'Orchard Keeper';
-  if(pts>=80)return 'Gardener';
+  if(pts>=190)return 'Harumanis Master';
+  if(pts>=130)return 'Orchard Keeper';
+  if(pts>=75)return 'Gardener';
   if(pts>=30)return 'Sprout Tender';
   return 'Seedling';
 }
@@ -1451,6 +1490,7 @@ function scrambleHome(){
 
   btn('Start Word Scramble',()=>{
     SFX.unlock();
+    SFX.readyTick(true);
     scramblePlay();
   },'',s);
 }
@@ -1716,12 +1756,12 @@ function home(){
   const card=el('div','','card',s);
   const ul=el('ul','','rules-list',card);
   [
-    ['Tree:', ' Each right answer grows your Harumanis tree (6 rounds).'],
+    ['Tree:', ' Answer 6 questions (+10 each) to grow your Harumanis tree.'],
+    ['Mini-games:', ' Every 2nd right answer unlocks Pest Squash, Mango Match, then Boss!'],
     ['Pest Squash:', ' Tap 🐛🐌🦗 (+1), skip 🐝 (−3), catch fast 🥭 (+5).'],
     ['Combo:', ' Streak hits or matches for x2, then x3 (mistakes reset).'],
     ['Power-ups:', ' 🧴 Spray clears pests; ⏳ Slow slows time 3s.'],
-    ['Boss:', ' Round 5 giant caterpillar takes 10 taps (+15).'],
-    ['Mango Match:', ' 2s peek, golden 🥭 pair is 2x, finish fast for bonus.']
+    ['Boss:', ' Round 6 giant caterpillar takes 10 taps (+15).']
   ].forEach(([k,v])=>{
     const li=el('li','','',ul);
     el('b',k,'',li);
@@ -1730,6 +1770,7 @@ function home(){
 
   btn('Start Pest Attack',()=>{
     SFX.unlock();
+    SFX.readyTick(true);
     deck=mix(Q);
     n=0;
     score=0;
@@ -1754,16 +1795,17 @@ function ask(){
   mix([right,...wrong]).forEach(a=>btn(a,()=>{
     if(performance.now()<readyAt)return;
     const ok=a===right;
-    if(ok){correctCount=Math.min(6,correctCount+1);SFX.correct()}else SFX.wrong();
+    if(ok){addScore(10);correctCount=Math.min(6,correctCount+1);SFX.correct()}else SFX.wrong();
     const res=setScreen(false);
     el('h1','Round '+n+' of 6 · Score '+score,'meta',res);
     renderLeaderNote(res,score);
     renderTreeStrip(res,ok);
-    el('div',ok?'✅ Correct!':'❌ It was: '+right,'card order '+(ok?'result-ok':'result-bad'),res);
+    el('div',ok?'✅ Correct! +10 pts':'❌ It was: '+right,'card order '+(ok?'result-ok':'result-bad'),res);
     el('div','💡 '+FACT[Q.indexOf(item)],'card fact-card',res);
-    if(!ok)btn(n<6?'Next question':'See my score',ask,'',res);
-    else if(n%2)btn(n===5?'Boss Pest Squash!':'Squash the pests!',attack,'',res);
-    else btn('Play Mango Match!',match,'',res);
+    if(ok&&n===2)btn('Squash the pests!',attack,'',res);
+    else if(ok&&n===4)btn('Play Mango Match!',match,'',res);
+    else if(ok&&n===6)btn('Boss Pest Squash!',attack,'',res);
+    else btn(n<6?'Next question':'See my score',ask,'',res);
   },'',s));
 }
 
@@ -1959,7 +2001,7 @@ function match(){
 }
 
 function attack(){
-  const isBossRound=(n===5);
+  const isBossRound=(n===6);
   const waveSec=isBossRound?10:8;
   const s=setScreen(true);
   el('h1','Pest Squash','sr-only',s);
@@ -2242,7 +2284,7 @@ function attack(){
       }
 
       while(elapsed>=nextSpawn&&elapsed<duration){
-        const forceGold=(!goldenThisWave&&goldenSpawnedTotal===0&&n>=3&&elapsed>=3200);
+        const forceGold=(!goldenThisWave&&goldenSpawnedTotal===0&&n>=2&&elapsed>=3200);
         if(!goldenThisWave&&(forceGold||(elapsed>=1200&&Math.random()<.1))){
           goldenThisWave=true;
           goldenSpawnedTotal++;
