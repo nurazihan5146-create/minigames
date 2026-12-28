@@ -1321,12 +1321,6 @@ const FACT=["Harumanis is a well-known mango from Perlis.", "Our project is with
 
 let deck,n,score,timer,correctCount=0,goldenSpawnedTotal=0;
 const mix=a=>[...a].sort(()=>Math.random()-.5);
-let mem=0;
-function used(){
-  if(location.search==='?booth')return 0;
-  try{return Math.max(mem,Number(localStorage.getItem('plays'))||0)}
-  catch(e){return mem}
-}
 
 const WORDS=[
   ['MANGO','Sweet golden fruit of Perlis'],
@@ -1681,23 +1675,15 @@ function home(){
     li.append(document.createTextNode(v));
   });
 
-  const left=3-used();
-  if(left>0){
-    btn('Start ('+left+' left)',()=>{
-      if(used()>=3)return home();
-      SFX.unlock();
-      try{localStorage.setItem('plays',used()+1)}catch(e){}
-      mem++;
-      deck=mix(Q);
-      n=0;
-      score=0;
-      correctCount=0;
-      goldenSpawnedTotal=0;
-      ask();
-    },'',s);
-  }else{
-    el('div','You’ve used all 3 tries. Thanks for playing!','card',s);
-  }
+  btn('Start Pest Attack',()=>{
+    SFX.unlock();
+    deck=mix(Q);
+    n=0;
+    score=0;
+    correctCount=0;
+    goldenSpawnedTotal=0;
+    ask();
+  },'',s);
   board(s,updateHomeLeader);
 }
 
