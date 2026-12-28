@@ -88,7 +88,8 @@
   color-scheme:dark;
 }
 *{box-sizing:inherit}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:18px/1.45 Georgia,serif;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:18px/1.45 Georgia,serif;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button,a,input{touch-action:manipulation}
 body{
   min-height:100dvh;
   padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);
@@ -1073,6 +1074,7 @@ const muteBtn=document.getElementById('mute-btn');
 const muteTxt=document.getElementById('mute-txt');
 const muteIco=document.getElementById('mute-ico');
 const reduceMotion=()=>window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.addEventListener('dblclick',e=>{if(!e.target.closest('input'))e.preventDefault()});
 
 function el(tag,text,cls,p=app){
   const e=document.createElement(tag);
@@ -1293,12 +1295,18 @@ function treeSVG(stage,w=68,h=56){
   return `<svg width="${w}" height="${h}" viewBox="0 0 120 96" role="img" aria-label="Harumanis tree stage ${s} of 6: ${TREE_LABELS[s]}">${body}</svg>`;
 }
 
+function treeStage(done,total){
+  if(done<=0)return 0;
+  return Math.min(6,Math.max(1,Math.round(done*6/total)));
+}
+
 function renderTreeStrip(parent,grew=false){
+  const st=treeStage(correctCount,TOTAL_ROUNDS);
   const box=el('div','','tree-strip'+(grew?' grow':''),parent);
-  box.innerHTML=treeSVG(correctCount,64,52);
+  box.innerHTML=treeSVG(st,64,52);
   const info=el('div','','tree-info',box);
-  info.textContent='Harumanis tree ('+correctCount+'/6)';
-  el('span',TREE_LABELS[correctCount],'tree-sub',info);
+  info.textContent='Harumanis tree ('+correctCount+'/'+TOTAL_ROUNDS+')';
+  el('span',TREE_LABELS[st],'tree-sub',info);
 }
 
 function getRank(pts){
@@ -1364,54 +1372,59 @@ async function board(parent,onLeader){
   }
 }
 
-const Q=[
-["Where is Bakri Nursery located?","Arau, Perlis","Alor Setar, Kedah","Ipoh, Perak"],
-["What is the title of our poster?","Growing Beyond Paper","Growing Beyond Pots","Growing Beyond Soil"],
-["Who owns Bakri Nursery?","Encik Abdul Rauf and Encik Bakri","A local school","A city bank"],
-["Which three fruit saplings are the nursery’s main products?","Harumanis, rambutan and durian","Apple, grape and pear","Banana, papaya and kiwi"],
-["How many students are in Group 7 (A)?","5 students","3 students","8 students"],
-["How did Bakri Nursery keep records before our system?","Manual handwritten record book","Cloud ERP software","Voice recordings"],
-["What are the 4 problem categories in our Fishbone diagram?","People, Process, Technology, Costing","Weather, Soil, Water, Light","Sales, Marketing, HR, Legal"],
-["How were prices mainly set before using our system?","Mainly following the market","Fixed by the government","Random daily discounts"],
-["What is the capital cost of our proposed solution?","RM 0","RM 1,500","RM 5,000"],
-["Which peak season should the system be ready for?","Harumanis season","Monsoon season","Winter season"],
-["What spreadsheet tools are listed as a middle alternative?","Excel or Google Sheets","Word or PowerPoint","Photoshop or Canva"],
-["Which solution is our Preferred Choice?","Custom-developed Bakri Nursery System","Improve manual records","Spreadsheet-based system"],
-["What is the impact rating of improving manual records?","Low","High","Medium"],
-["When was the Demo & Owner Acceptance completed?","18 Dec 2026","1 Jan 2026","15 Mar 2027"],
-["What quick tool is set up on smartphones for the family?","Quick access shortcuts","Bluetooth printers","GPS trackers"],
-["How long does the parallel run with the paper book last?","4 weeks","2 days","6 months"],
-["When does Full Go Live & ESG Integration begin?","March 2027 onwards","December 2026","July 2028"],
-["Which special sales program is tracked under ESG?","Agro Madani sales","Export cargo sales","School canteen sales"]
-];
-
-const FACT=[
-"Group 7 (A) partnered with Bakri Nursery in Arau, Perlis.",
-"Our project title is Growing Beyond Paper: Digitalizing Bakri Nursery.",
-"Bakri Nursery is a family business owned by Encik Abdul Rauf and Encik Bakri.",
-"Harumanis, rambutan and durian are the nursery’s main fruit saplings.",
-"Group 7 (A) from UUM has 5 student members.",
-"Bakri Nursery previously relied on a manual handwritten record book.",
-"The Fishbone diagram groups causes into People, Process, Technology and Costing.",
-"Prices mainly followed the market without tracking full unit costs.",
-"The chosen solution is cost effective with RM 0 capital cost.",
-"Scalability ensures the system is ready for peak season of Harumanis.",
-"The spreadsheet alternative uses Excel or Google Sheets with Medium impact.",
-"The Custom-Developed Bakri Nursery System delivers High impact at Low cost.",
-"Improving manual records has Low impact and is rated Less Effective.",
-"Demo & Owner Acceptance took place on 18 Dec 2026.",
-"Family onboarding sets up quick access shortcuts on smartphones and clear roles.",
-"The digital system runs alongside the paper book for a 4-week parallel run.",
-"Full Go Live & ESG Integration begins March 2027 onwards.",
-"ESG integration tracks Agro Madani sales and SSM financial compliance."
-];
+const TOTAL_ROUNDS=10;
+const Q_BY_LEVEL={
+  easy:{
+    label:'Easy',cls:'ws-diff-easy',pts:5,
+    list:[
+      ["Where is Bakri Nursery located?","Arau, Perlis","Alor Setar, Kedah","Ipoh, Perak","Group 7 (A) partnered with Bakri Nursery in Arau, Perlis."],
+      ["What is the title of our poster?","Growing Beyond Paper","Growing Beyond Pots","Growing Beyond Soil","Our project title is Growing Beyond Paper: Digitalizing Bakri Nursery."],
+      ["Who owns Bakri Nursery?","Encik Abdul Rauf and Encik Bakri","A local school","A city bank","Bakri Nursery is a family business owned by Encik Abdul Rauf and Encik Bakri."],
+      ["Which three fruit saplings are the nursery’s main products?","Harumanis, rambutan and durian","Apple, grape and pear","Banana, papaya and kiwi","Harumanis, rambutan and durian are the nursery’s main fruit saplings."],
+      ["How many students are in Group 7 (A)?","5 students","3 students","8 students","Group 7 (A) from UUM has 5 student members."],
+      ["How did Bakri Nursery keep records before our system?","Manual handwritten record book","Cloud ERP software","Voice recordings","Bakri Nursery previously relied on a manual handwritten record book."]
+    ]
+  },
+  medium:{
+    label:'Medium',cls:'ws-diff-medium',pts:10,
+    list:[
+      ["What is the capital cost of our proposed solution?","RM 0","RM 1,500","RM 5,000","The chosen solution is cost effective with RM 0 capital cost."],
+      ["Which peak season should the system be ready for?","Harumanis season","Monsoon season","Winter season","Scalability ensures the system is ready for peak season of Harumanis."],
+      ["What spreadsheet tools are listed as a middle alternative?","Excel or Google Sheets","Word or PowerPoint","Photoshop or Canva","The spreadsheet alternative uses Excel or Google Sheets with Medium impact."],
+      ["Which solution is our Preferred Choice?","Custom-developed Bakri Nursery System","Improve manual records","Spreadsheet-based system","The Custom-Developed Bakri Nursery System delivers High impact at Low cost."],
+      ["What is the impact rating of improving manual records?","Low","High","Medium","Improving manual records has Low impact and is rated Less Effective."],
+      ["What quick tool is set up on smartphones for the family?","Quick access shortcuts","Bluetooth printers","GPS trackers","Family onboarding sets up quick access shortcuts on smartphones and clear roles."]
+    ]
+  },
+  hard:{
+    label:'Hard',cls:'ws-diff-hard',pts:15,
+    list:[
+      ["What are the 4 problem categories in our Fishbone diagram?","People, Process, Technology, Costing","Weather, Soil, Water, Light","Sales, Marketing, HR, Legal","The Fishbone diagram groups causes into People, Process, Technology and Costing."],
+      ["How were prices mainly set before using our system?","Mainly following the market","Fixed by the government","Random daily discounts","Prices mainly followed the market without tracking full unit costs."],
+      ["When was the Demo & Owner Acceptance completed?","18 Dec 2026","1 Jan 2026","15 Mar 2027","Demo & Owner Acceptance took place on 18 Dec 2026."],
+      ["How long does the parallel run with the paper book last?","4 weeks","2 days","6 months","The digital system runs alongside the paper book for a 4-week parallel run."],
+      ["When does Full Go Live & ESG Integration begin?","March 2027 onwards","December 2026","July 2028","Full Go Live & ESG Integration begins March 2027 onwards."],
+      ["Which special sales program is tracked under ESG?","Agro Madani sales","Export cargo sales","School canteen sales","ESG integration tracks Agro Madani sales and SSM financial compliance."]
+    ]
+  }
+};
 
 let deck,n,score,timer,correctCount=0,goldenSpawnedTotal=0;
 const mix=a=>[...a].sort(()=>Math.random()-.5);
+function buildQuizDeck(){
+  const pick=(lvl,cnt)=>mix(lvl.list).slice(0,cnt).map(([q,right,w1,w2,fact])=>({
+    q,right,wrong:[w1,w2],fact,label:lvl.label,cls:lvl.cls,pts:lvl.pts
+  }));
+  return [
+    ...pick(Q_BY_LEVEL.easy,3),
+    ...pick(Q_BY_LEVEL.medium,4),
+    ...pick(Q_BY_LEVEL.hard,3)
+  ];
+}
 
 const WORDS_BY_LEVEL={
   easy:{
-    label:'Easy',cls:'ws-diff-easy',base:15,sec:16,
+    label:'Easy',cls:'ws-diff-easy',base:8,sec:16,
     list:[
       ['ARAU','Town in Perlis where Bakri Nursery is located'],
       ['BAKRI','Name of the family nursery in our case study'],
@@ -1422,7 +1435,7 @@ const WORDS_BY_LEVEL={
     ]
   },
   medium:{
-    label:'Medium',cls:'ws-diff-medium',base:25,sec:17,
+    label:'Medium',cls:'ws-diff-medium',base:14,sec:17,
     list:[
       ['PERLIS','Malaysian state where Bakri Nursery operates'],
       ['DURIAN','One of the three main fruit saplings sold'],
@@ -1433,7 +1446,7 @@ const WORDS_BY_LEVEL={
     ]
   },
   hard:{
-    label:'Hard',cls:'ws-diff-hard',base:40,sec:18,
+    label:'Hard',cls:'ws-diff-hard',base:22,sec:18,
     list:[
       ['SAPLING','Main young fruit tree product sold by the nursery'],
       ['PROCESS','Fishbone cause with no fixed stock update routine'],
@@ -1460,7 +1473,7 @@ function setSessionControls(mode){
     leaveBtn.setAttribute('aria-label','Leave Pest Attack');
     restartBtn.onclick=()=>{
       SFX.unlock();
-      deck=mix(Q);
+      deck=buildQuizDeck();
       n=0;
       score=0;
       correctCount=0;
@@ -1503,7 +1516,7 @@ function scrambleHome(){
   const card=el('div','','card',s);
   const ul=el('ul','','rules-list',card);
   [
-    ['Difficulty:', ' Starts Easy (+15), then Medium (+25), then Hard (+40).'],
+    ['10 Words:', ' 3 Easy (+8), 4 Medium (+14), then 3 Hard (+22).'],
     ['Controls:', ' Tap tiles to spell, Clear undoes last letter, Hint locks 1 letter (−5).'],
     ['Combo & Speed:', ' Streak solves give x2 / x3 plus a speed bonus.']
   ].forEach(([k,v])=>{
@@ -1537,9 +1550,9 @@ function scrambleLetters(word){
 function scramblePlay(){
   const pick=(lvl,count)=>mix(lvl.list).slice(0,count).map(([word,hint])=>({word,hint,label:lvl.label,cls:lvl.cls,base:lvl.base,sec:lvl.sec}));
   const wsDeck=[
-    ...pick(WORDS_BY_LEVEL.easy,2),
-    ...pick(WORDS_BY_LEVEL.medium,2),
-    ...pick(WORDS_BY_LEVEL.hard,2)
+    ...pick(WORDS_BY_LEVEL.easy,3),
+    ...pick(WORDS_BY_LEVEL.medium,4),
+    ...pick(WORDS_BY_LEVEL.hard,3)
   ];
   let wsIdx=0,wsScore=0,wsSolved=0,wsStreak=0;
 
@@ -1593,7 +1606,7 @@ function scramblePlay(){
         wsSolved++;
         wsStreak++;
         const mult=comboMult(wsStreak);
-        const speedBonus=Math.floor(left/2);
+        const speedBonus=Math.floor(left/3);
         const pts=base*mult+speedBonus;
         wsScore=Math.min(MAX_SCORE,wsScore+pts);
         updateComboUI(comboEl,wsStreak);
@@ -1776,11 +1789,11 @@ function scrambleFinish(wsScore,wsSolved){
   if(wsScore>0)launchConfetti();
 
   const hero=el('div','','finish-hero',s);
-  hero.innerHTML=treeSVG(wsSolved,96,78);
+  hero.innerHTML=treeSVG(treeStage(wsSolved,10),96,78);
   const meta=el('div','','',hero);
   el('h1','You scored '+wsScore+' points!','finish-score',meta);
   el('div','Rank: '+getRank(wsScore),'rank-badge',meta);
-  el('p','Solved '+wsSolved+' of 6 words','tree-sub',meta);
+  el('p','Solved '+wsSolved+' of 10 words','tree-sub',meta);
 
   btn('Play Word Scramble Again',()=>{SFX.unlock();scramblePlay()},'',s);
   btn('Back to Pest Attack',home,'alt',s);
@@ -1804,12 +1817,12 @@ function home(){
   const card=el('div','','card',s);
   const ul=el('ul','','rules-list',card);
   [
-    ['Tree:', ' Answer 6 questions (+10 each) to grow your Harumanis tree.'],
-    ['Mini-games:', ' Every 2nd right answer unlocks Pest Squash, Mango Match, then Boss!'],
+    ['10 Questions:', ' 3 Easy (+5), 4 Medium (+10), then 3 Hard (+15) from our poster.'],
+    ['Mini-games:', ' Unlocks Pest Squash (Q3), Mango Match (Q6), and Boss Wave (Q10)!'],
     ['Pest Squash:', ' Tap 🐛🐌🦗 (+1), skip 🐝 (−3), catch fast 🥭 (+5).'],
     ['Combo:', ' Streak hits or matches for x2, then x3 (mistakes reset).'],
     ['Power-ups:', ' 🧴 Spray clears pests; ⏳ Slow slows time 3s.'],
-    ['Boss:', ' Round 6 giant caterpillar takes 10 taps (+15).']
+    ['Boss:', ' Round 10 giant caterpillar takes 10 taps (+15).']
   ].forEach(([k,v])=>{
     const li=el('li','','',ul);
     el('b',k,'',li);
@@ -1819,7 +1832,7 @@ function home(){
   btn('Start Pest Attack',()=>{
     SFX.unlock();
     SFX.readyTick(true);
-    deck=mix(Q);
+    deck=buildQuizDeck();
     n=0;
     score=0;
     correctCount=0;
@@ -1830,30 +1843,34 @@ function home(){
 }
 
 function ask(){
-  if(n==6)return finish();
+  if(n>=TOTAL_ROUNDS)return finish();
+  const item=deck[n];
   n++;
-  const item=deck.pop(),[q,right,...wrong]=item;
   const s=setScreen(false);
   setSessionControls('pest');
-  el('h1','Round '+n+' of 6 · Score '+score,'meta',s);
+  const headRow=el('div','','ws-hint-top',s);
+  el('h1','Round '+n+' of '+TOTAL_ROUNDS+' · Score '+score,'meta',headRow);
+  el('span',item.label+' · +'+item.pts,'ws-diff '+item.cls,headRow);
   renderLeaderNote(s,score);
   renderTreeStrip(s,false);
-  el('div',q,'card order',s);
+  el('div',item.q,'card order',s);
   const readyAt=performance.now()+450;
-  mix([right,...wrong]).forEach(a=>btn(a,()=>{
+  mix([item.right,...item.wrong]).forEach(a=>btn(a,()=>{
     if(performance.now()<readyAt)return;
-    const ok=a===right;
-    if(ok){addScore(10);correctCount=Math.min(6,correctCount+1);SFX.correct()}else SFX.wrong();
+    const ok=a===item.right;
+    if(ok){addScore(item.pts);correctCount=Math.min(TOTAL_ROUNDS,correctCount+1);SFX.correct()}else SFX.wrong();
     const res=setScreen(false);
-    el('h1','Round '+n+' of 6 · Score '+score,'meta',res);
+    const rHead=el('div','','ws-hint-top',res);
+    el('h1','Round '+n+' of '+TOTAL_ROUNDS+' · Score '+score,'meta',rHead);
+    el('span',item.label+' · +'+item.pts,'ws-diff '+item.cls,rHead);
     renderLeaderNote(res,score);
     renderTreeStrip(res,ok);
-    el('div',ok?'✅ Correct! +10 pts':'❌ It was: '+right,'card order '+(ok?'result-ok':'result-bad'),res);
-    el('div','💡 '+FACT[Q.indexOf(item)],'card fact-card',res);
-    if(ok&&n===2)btn('Squash the pests!',attack,'',res);
-    else if(ok&&n===4)btn('Play Mango Match!',match,'',res);
-    else if(ok&&n===6)btn('Boss Pest Squash!',attack,'',res);
-    else btn(n<6?'Next question':'See my score',ask,'',res);
+    el('div',ok?'✅ Correct! +'+item.pts+' pts':'❌ It was: '+item.right,'card order '+(ok?'result-ok':'result-bad'),res);
+    el('div','💡 '+item.fact,'card fact-card',res);
+    if(ok&&n===3)btn('Squash the pests!',attack,'',res);
+    else if(ok&&n===6)btn('Play Mango Match!',match,'',res);
+    else if(ok&&n===10)btn('Boss Pest Squash!',attack,'',res);
+    else btn(n<TOTAL_ROUNDS?'Next question':'See my score',ask,'',res);
   },'',s));
 }
 
@@ -2037,7 +2054,7 @@ function match(){
         const done=el('div','','match-done',stage);
         const box=el('div','','match-done-box',done);
         el('p','Time’s up! Score '+score,'',box);
-        const label=n<6?'Next question':'See my score';
+        const label=n<TOTAL_ROUNDS?'Next question':'See my score';
         const cont=btn('Wait…',next,'',box);
         cont.disabled=true;
         const ct=setTimeout(()=>{cont.textContent=label;cont.disabled=false;cont.focus()},700);
@@ -2049,7 +2066,7 @@ function match(){
 }
 
 function attack(){
-  const isBossRound=(n===6);
+  const isBossRound=(n===TOTAL_ROUNDS);
   const waveSec=isBossRound?10:8;
   const s=setScreen(true);
   el('h1','Pest Squash','sr-only',s);
@@ -2062,6 +2079,7 @@ function attack(){
 
   const f=el('div','','card',s);
   f.id='f';
+  f.addEventListener('touchend',e=>{if(e.target===f)e.preventDefault()},{passive:false});
 
   const readyOverlay=el('div','','overlay-msg ready-backdrop',f);
   const countOverlay=el('div','','overlay-msg',f);
@@ -2096,7 +2114,7 @@ function attack(){
     const waveStartScore=score;
     const duration=waveSec*1000;
     const spawnEvery=450;
-    const baseSpeed=(5+n)*20;
+    const baseSpeed=Math.min(220,(5+Math.round(n*.6))*20);
     let startTime=performance.now();
     let lastTime=startTime;
     let nextSpawn=0;
@@ -2395,7 +2413,7 @@ function attack(){
         const done=el('div','','match-done',f);
         const box=el('div','','match-done-box',done);
         el('p','Time’s up! '+(delta>0?'+'+delta+' pts':'Score '+score),'',box);
-        const label=n<6?'Next question':'See my score';
+        const label=n<TOTAL_ROUNDS?'Next question':'See my score';
         const cont=btn('Wait…',ask,'',box);
         cont.disabled=true;
         const ct=setTimeout(()=>{cont.textContent=label;cont.disabled=false;cont.focus()},700);
@@ -2487,12 +2505,13 @@ function finish(){
   SFX.gameover(score);
   launchConfetti();
 
+  const st=treeStage(correctCount,TOTAL_ROUNDS);
   const hero=el('div','','finish-hero',s);
-  hero.innerHTML=treeSVG(correctCount,96,78);
+  hero.innerHTML=treeSVG(st,96,78);
   const meta=el('div','','',hero);
   el('h1','You scored '+score+' points!','finish-score',meta);
   el('div','Rank: '+getRank(score),'rank-badge',meta);
-  el('p',TREE_LABELS[correctCount]+' ('+correctCount+'/6)','tree-sub',meta);
+  el('p',TREE_LABELS[st]+' ('+correctCount+'/'+TOTAL_ROUNDS+')','tree-sub',meta);
 
   renderLeaderNote(s,score);
 
