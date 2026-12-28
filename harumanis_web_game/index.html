@@ -1387,36 +1387,36 @@ const mix=a=>[...a].sort(()=>Math.random()-.5);
 
 const WORDS_BY_LEVEL={
   easy:{
-    label:'Easy',cls:'ws-diff-easy',base:15,sec:15,decoys:0,
+    label:'Easy',cls:'ws-diff-easy',base:15,sec:16,
     list:[
-      ['MANGO','Golden flesh wrapped in fragrant green skin'],
-      ['BAKRI','The family surname behind our Perlis nursery'],
-      ['STOCK','Count of saplings waiting for buyers'],
-      ['PAPER','What our project grows beyond'],
-      ['BLOOM','What opens on branches before fruit sets'],
-      ['ROOTS','Hidden underground drinking rain and nutrients']
+      ['MANGO','Sweet golden fruit of Perlis'],
+      ['BAKRI','Name of our family nursery'],
+      ['STOCK','Items tracked by our nursery system'],
+      ['PAPER','Old record book replaced by digital'],
+      ['BLOOM','Flower that opens before fruit grows'],
+      ['ROOTS','Underground part that drinks water']
     ]
   },
   medium:{
-    label:'Medium',cls:'ws-diff-medium',base:25,sec:16,decoys:1,
+    label:'Medium',cls:'ws-diff-medium',base:25,sec:17,
     list:[
-      ['PERLIS','Malaysia’s smallest state, prized in mango season'],
-      ['DURIAN','Spiky orchard rival sharing the nursery shelves'],
-      ['POLLEN','Yellow dust bees carry from flower to flower'],
-      ['SPROUT','First green shoot pushing through the soil'],
-      ['NECTAR','Sweet flower drop that invites helpful bees'],
-      ['LEDGER','Handwritten sales book before going digital']
+      ['PERLIS','Malaysian state famous for Harumanis'],
+      ['DURIAN','Spiky king of fruits sapling'],
+      ['POLLEN','Yellow flower dust carried by bees'],
+      ['SPROUT','First baby shoot growing from a seed'],
+      ['NECTAR','Sweet flower juice that bees collect'],
+      ['SEASON','Time of year Harumanis demand rises']
     ]
   },
   hard:{
-    label:'Hard',cls:'ws-diff-hard',base:40,sec:16,decoys:2,
+    label:'Hard',cls:'ws-diff-hard',base:40,sec:18,
     list:[
-      ['CANOPY','Shady green roof high above the orchard floor'],
-      ['COMPOST','Dry fallen leaves turned into rich soil food'],
-      ['SAPLING','Past a sprout, yet too young to bear fruit'],
-      ['HARVEST','Busy season when ripe baskets finally fill'],
-      ['DIGITAL','Screens and tallies replacing pen and ink'],
-      ['NURSERY','Where baby fruit trees grow before leaving home']
+      ['ORCHARD','Farm where mango and fruit trees grow'],
+      ['COMPOST','Dry leaves turned into plant food'],
+      ['SAPLING','Young fruit tree sold at Bakri Nursery'],
+      ['HARVEST','Picking ripe mangoes from the trees'],
+      ['DIGITAL','Modern phone system replacing paper books'],
+      ['NURSERY','Place where fruit saplings are grown and sold']
     ]
   }
 };
@@ -1479,9 +1479,9 @@ function scrambleHome(){
   const card=el('div','','card',s);
   const ul=el('ul','','rules-list',card);
   [
-    ['Difficulty:', ' Short 5–7 letter riddles: Easy (+15), Medium (+25, 1 decoy), Hard (+40, 2 decoys).'],
+    ['Difficulty:', ' Starts Easy (+15), then Medium (+25), then Hard (+40).'],
     ['Controls:', ' Tap tiles to spell, Clear undoes last letter, Hint locks 1 letter (−5).'],
-    ['Combo & Speed:', ' Beat the tight timer for speed bonus and x2 / x3 streaks.']
+    ['Combo & Speed:', ' Streak solves give x2 / x3 plus a speed bonus.']
   ].forEach(([k,v])=>{
     const li=el('li','','',ul);
     el('b',k,'',li);
@@ -1495,7 +1495,7 @@ function scrambleHome(){
   },'',s);
 }
 
-function scrambleLetters(word,decoys=0){
+function scrambleLetters(word){
   const arr=word.split('');
   let best=arr.slice(),bestHits=arr.length+1;
   for(let tries=0;tries<18;tries++){
@@ -1507,16 +1507,11 @@ function scrambleLetters(word,decoys=0){
   if(best.join('')===word&&best.length>1){
     const tmp=best[0];best[0]=best[1];best[1]=tmp;
   }
-  if(decoys>0){
-    const pool='AEIOURSTNLMDGPC'.split('').filter(c=>!word.includes(c));
-    const extras=mix(pool.length?pool:['X','Z','K']).slice(0,decoys);
-    best=mix([...best,...extras]);
-  }
   return best;
 }
 
 function scramblePlay(){
-  const pick=(lvl,count)=>mix(lvl.list).slice(0,count).map(([word,hint])=>({word,hint,label:lvl.label,cls:lvl.cls,base:lvl.base,sec:lvl.sec,decoys:lvl.decoys||0}));
+  const pick=(lvl,count)=>mix(lvl.list).slice(0,count).map(([word,hint])=>({word,hint,label:lvl.label,cls:lvl.cls,base:lvl.base,sec:lvl.sec}));
   const wsDeck=[
     ...pick(WORDS_BY_LEVEL.easy,2),
     ...pick(WORDS_BY_LEVEL.medium,2),
@@ -1526,7 +1521,7 @@ function scramblePlay(){
 
   function nextWord(){
     if(wsIdx>=wsDeck.length)return scrambleFinish(wsScore,wsSolved);
-    const {word,hint,label,cls,base,sec,decoys}=wsDeck[wsIdx];
+    const {word,hint,label,cls,base,sec}=wsDeck[wsIdx];
     const s=setScreen(true);
     setSessionControls('scramble');
     topTitle.textContent='Harumanis Word Scramble';
@@ -1543,11 +1538,11 @@ function scramblePlay(){
     const hintBox=el('div','','ws-hint-card',stage);
     const hintTop=el('div','','ws-hint-top',hintBox);
     el('p','Word '+(wsIdx+1)+' of '+wsDeck.length,'ws-word-num',hintTop);
-    el('span',label+' · +'+base+(decoys?' · '+decoys+' decoy'+(decoys>1?'s':''):''),'ws-diff '+cls,hintTop);
+    el('span',label+' · +'+base,'ws-diff '+cls,hintTop);
     el('p',hint,'ws-hint',hintBox);
 
     const slotsWrap=el('div','','ws-slots',stage);
-    const defaultStatus=decoys?'Watch out: '+decoys+' extra decoy letter'+(decoys>1?'s':'')+'!':'Tap the letters in order';
+    const defaultStatus='Tap the letters in order';
     const statusEl=el('div',defaultStatus,'ws-status',stage);
     statusEl.setAttribute('role','status');
     const bankWrap=el('div','','ws-bank',stage);
@@ -1555,7 +1550,7 @@ function scramblePlay(){
     const countOverlay=el('div','','overlay-msg',stage);
     countOverlay.setAttribute('aria-hidden','true');
 
-    let tiles=scrambleLetters(word,decoys).map((ch,i)=>({id:i,ch,used:false}));
+    let tiles=scrambleLetters(word).map((ch,i)=>({id:i,ch,used:false}));
     let placed=[];
     let hintLocked=0;
     let left=sec,locked=false,ended=false;
