@@ -1020,14 +1020,14 @@ input{
 }
 .ws-actions{
   display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:8px;
+  grid-template-columns:repeat(4,1fr);
+  gap:6px;
 }
 .ws-actions button{
   margin:0;
   min-height:44px;
-  padding:.5rem .4rem;
-  font:700 .88rem/1 system-ui,-apple-system,sans-serif;
+  padding:.45rem .25rem;
+  font:700 .82rem/1 system-ui,-apple-system,sans-serif;
 }
 .ws-status{
   min-height:30px;
@@ -1387,36 +1387,36 @@ const mix=a=>[...a].sort(()=>Math.random()-.5);
 
 const WORDS_BY_LEVEL={
   easy:{
-    label:'Easy',cls:'ws-diff-easy',base:15,sec:18,decoys:0,
+    label:'Easy',cls:'ws-diff-easy',base:15,sec:15,decoys:0,
     list:[
-      ['PERLIS','Northern state known for fragrant mangoes'],
-      ['DURIAN','Thorny tropical sapling in high demand'],
-      ['RECORD','Daily log once kept in a handwritten book'],
-      ['SEASON','Peak months when orchard orders surge'],
-      ['FAMILY','Who owns and runs Bakri Nursery'],
-      ['FLOWER','Part of the tree pollinated by bees']
+      ['MANGO','Golden flesh wrapped in fragrant green skin'],
+      ['BAKRI','The family surname behind our Perlis nursery'],
+      ['STOCK','Count of saplings waiting for buyers'],
+      ['PAPER','What our project grows beyond'],
+      ['BLOOM','What opens on branches before fruit sets'],
+      ['ROOTS','Hidden underground drinking rain and nutrients']
     ]
   },
   medium:{
-    label:'Medium',cls:'ws-diff-medium',base:25,sec:20,decoys:0,
+    label:'Medium',cls:'ws-diff-medium',base:25,sec:16,decoys:1,
     list:[
-      ['SAPLING','Young grafted tree ready for planting'],
-      ['ORCHARD','Cultivated land filled with fruit trees'],
-      ['HARVEST','Gathering ripe fruit at the peak of the year'],
-      ['DIGITAL','Moving nursery operations beyond paper'],
-      ['RAMBUTAN','Sweet red fruit with soft hairy skin'],
-      ['SHORTCUT','Phone icon for fast counter access']
+      ['PERLIS','Malaysia’s smallest state, prized in mango season'],
+      ['DURIAN','Spiky orchard rival sharing the nursery shelves'],
+      ['POLLEN','Yellow dust bees carry from flower to flower'],
+      ['SPROUT','First green shoot pushing through the soil'],
+      ['NECTAR','Sweet flower drop that invites helpful bees'],
+      ['LEDGER','Handwritten sales book before going digital']
     ]
   },
   hard:{
-    label:'Hard',cls:'ws-diff-hard',base:40,sec:22,decoys:1,
+    label:'Hard',cls:'ws-diff-hard',base:40,sec:16,decoys:2,
     list:[
-      ['HARUMANIS','Signature fragrant mango grown in northern Malaysia'],
-      ['AUTOMATIC','How the system adds sales totals with zero math'],
-      ['INVENTORY','Full count of saplings and goods on hand'],
-      ['POLLINATE','What helpful bees do so mango trees bear fruit'],
-      ['SMARTPHONE','Pocket device giving instant access to POS'],
-      ['MANAGEMENT','Organizing daily stock, sales, and nursery workflow']
+      ['CANOPY','Shady green roof high above the orchard floor'],
+      ['COMPOST','Dry fallen leaves turned into rich soil food'],
+      ['SAPLING','Past a sprout, yet too young to bear fruit'],
+      ['HARVEST','Busy season when ripe baskets finally fill'],
+      ['DIGITAL','Screens and tallies replacing pen and ink'],
+      ['NURSERY','Where baby fruit trees grow before leaving home']
     ]
   }
 };
@@ -1479,9 +1479,9 @@ function scrambleHome(){
   const card=el('div','','card',s);
   const ul=el('ul','','rules-list',card);
   [
-    ['Difficulty:', ' Easy (+15), Medium (+25), then Hard (+40 with 1 decoy tile).'],
-    ['Tap Letters:', ' Tap tiles to spell, or tap Clear to undo the last letter.'],
-    ['Combo & Speed:', ' Streak solves give x2 and x3 plus a time bonus.']
+    ['Difficulty:', ' Short 5–7 letter riddles: Easy (+15), Medium (+25, 1 decoy), Hard (+40, 2 decoys).'],
+    ['Controls:', ' Tap tiles to spell, Clear undoes last letter, Hint locks 1 letter (−5).'],
+    ['Combo & Speed:', ' Beat the tight timer for speed bonus and x2 / x3 streaks.']
   ].forEach(([k,v])=>{
     const li=el('li','','',ul);
     el('b',k,'',li);
@@ -1543,11 +1543,12 @@ function scramblePlay(){
     const hintBox=el('div','','ws-hint-card',stage);
     const hintTop=el('div','','ws-hint-top',hintBox);
     el('p','Word '+(wsIdx+1)+' of '+wsDeck.length,'ws-word-num',hintTop);
-    el('span',label+' · +'+base+(decoys?' · '+decoys+' decoy':''),'ws-diff '+cls,hintTop);
+    el('span',label+' · +'+base+(decoys?' · '+decoys+' decoy'+(decoys>1?'s':''):''),'ws-diff '+cls,hintTop);
     el('p',hint,'ws-hint',hintBox);
 
     const slotsWrap=el('div','','ws-slots',stage);
-    const statusEl=el('div',decoys?'Watch out: 1 extra decoy letter!':'Tap the letters in order','ws-status',stage);
+    const defaultStatus=decoys?'Watch out: '+decoys+' extra decoy letter'+(decoys>1?'s':'')+'!':'Tap the letters in order';
+    const statusEl=el('div',defaultStatus,'ws-status',stage);
     statusEl.setAttribute('role','status');
     const bankWrap=el('div','','ws-bank',stage);
     const actionsWrap=el('div','','ws-actions',stage);
@@ -1556,6 +1557,7 @@ function scramblePlay(){
 
     let tiles=scrambleLetters(word,decoys).map((ch,i)=>({id:i,ch,used:false}));
     let placed=[];
+    let hintLocked=0;
     let left=sec,locked=false,ended=false;
     const total=sec;
 
@@ -1609,11 +1611,12 @@ function scramblePlay(){
       slotsWrap.innerHTML='';
       for(let i=0;i<word.length;i++){
         const tile=placed[i];
-        const sl=el('button',tile?tile.ch:'','ws-slot'+(tile?' filled':''),slotsWrap);
+        const isLockedHint=i<hintLocked;
+        const sl=el('button',tile?tile.ch:'','ws-slot'+(isLockedHint?' ok':tile?' filled':''),slotsWrap);
         sl.type='button';
-        sl.setAttribute('aria-label',tile?'Remove letter '+tile.ch:'Empty letter slot '+(i+1));
-        sl.disabled=!tile||locked;
-        if(tile&&!locked){
+        sl.setAttribute('aria-label',isLockedHint?'Hint letter '+tile.ch+' locked':tile?'Remove letter '+tile.ch:'Empty letter slot '+(i+1));
+        sl.disabled=!tile||locked||isLockedHint;
+        if(tile&&!locked&&!isLockedHint){
           sl.onclick=()=>{
             tile.used=false;
             placed.splice(i,1);
@@ -1630,6 +1633,7 @@ function scramblePlay(){
         tb.disabled=t.used||locked;
         tb.onclick=()=>pickTile(t);
       });
+      if(hintBtn)hintBtn.disabled=locked||ended||hintLocked>=word.length-1;
     }
 
     function pickTile(t){
@@ -1652,14 +1656,14 @@ function scramblePlay(){
           slotsWrap.classList.remove('wrong');
           void slotsWrap.offsetWidth;
           slotsWrap.classList.add('wrong');
-          [...slotsWrap.children].forEach(sl=>sl.classList.add('bad'));
+          [...slotsWrap.children].forEach((sl,idx)=>{if(idx>=hintLocked)sl.classList.add('bad')});
           const tid=setTimeout(()=>{
             if(ended)return;
-            tiles.forEach(x=>{x.used=false});
-            placed=[];
+            for(let i=hintLocked;i<placed.length;i++)placed[i].used=false;
+            placed.length=hintLocked;
             locked=false;
             statusEl.className='ws-status';
-            statusEl.textContent='Tap the letters in order';
+            statusEl.textContent=defaultStatus;
             renderBoard();
           },460);
           onCleanup(()=>clearTimeout(tid));
@@ -1674,13 +1678,31 @@ function scramblePlay(){
       renderBoard();
     },'alt',actionsWrap);
     const clearBtn=btn('Clear',()=>{
-      if(locked||ended||!placed.length)return;
+      if(locked||ended||placed.length<=hintLocked)return;
       const lastTile=placed.pop();
       lastTile.used=false;
       SFX.readyTick(false);
       renderBoard();
     },'alt',actionsWrap);
     clearBtn.setAttribute('aria-label','Clear last letter');
+    const hintBtn=btn('Hint −5',()=>{
+      if(locked||ended||hintLocked>=word.length-1)return;
+      for(let i=hintLocked;i<placed.length;i++)placed[i].used=false;
+      placed.length=hintLocked;
+      const need=word[hintLocked];
+      const matchTile=tiles.find(t=>!t.used&&t.ch===need);
+      if(!matchTile)return;
+      matchTile.used=true;
+      placed.push(matchTile);
+      hintLocked++;
+      wsScore=Math.max(0,wsScore-5);
+      scoreEl.textContent='Score '+wsScore;
+      SFX.readyTick(true);
+      statusEl.className='ws-status';
+      statusEl.textContent='Hint locked letter #'+hintLocked+' (−5 pts)';
+      renderBoard();
+    },'alt',actionsWrap);
+    hintBtn.setAttribute('aria-label','Reveal next letter for minus 5 points');
     btn('Skip',()=>{
       if(ended)return;
       finishWord(false,'Skipped.');
@@ -1688,14 +1710,14 @@ function scramblePlay(){
 
     const onKey=e=>{
       if(locked||ended)return;
-      if(e.key==='Backspace'&&placed.length){
+      if(e.key==='Backspace'&&placed.length>hintLocked){
         e.preventDefault();
         const lastTile=placed.pop();
         lastTile.used=false;
         renderBoard();
-      }else if(e.key==='Escape'&&placed.length){
-        tiles.forEach(x=>{x.used=false});
-        placed=[];
+      }else if(e.key==='Escape'&&placed.length>hintLocked){
+        for(let i=hintLocked;i<placed.length;i++)placed[i].used=false;
+        placed.length=hintLocked;
         renderBoard();
       }else if(/^[a-zA-Z]$/.test(e.key)){
         const ch=e.key.toUpperCase();
